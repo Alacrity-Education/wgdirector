@@ -45,10 +45,10 @@ services:
       WGDIRECTOR_ENDPOINT_HOST: ${WGDIRECTOR_ENDPOINT_HOST:?set WGDIRECTOR_ENDPOINT_HOST in .env}
       # Lean JVM profile for a small deployment (tens of users, under ~100 tunnels).
       # Measured: live heap ~40 MB; fixed non-heap ~150 MB (metaspace ~85, code cache, symbols).
-      # Worst case with these flags is ~265 MB, so mem_limit 320m leaves margin.
+      # Worst case with these flags is ~315 MB; mem_limit 480m leaves ~50% headroom on top.
       # For a larger installation raise -Xmx and mem_limit together (non-heap stays ~150 MB).
       JAVA_TOOL_OPTIONS: >-
-        ${WGDIRECTOR_JAVA_OPTS:--Xms32m -Xmx96m -Xss512k
+        ${WGDIRECTOR_JAVA_OPTS:--Xms32m -Xmx144m -Xss512k
         -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:CICompilerCount=1
         -XX:ReservedCodeCacheSize=32m -XX:MaxMetaspaceSize=128m
         -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/tmp}
@@ -66,7 +66,7 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    mem_limit: ${WGDIRECTOR_MEM_LIMIT:-320m}
+    mem_limit: ${WGDIRECTOR_MEM_LIMIT:-480m}
     logging:
       driver: json-file
       options:

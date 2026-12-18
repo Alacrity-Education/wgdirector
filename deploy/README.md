@@ -8,7 +8,7 @@ This folder is a ready-to-copy Docker Compose template for a production host: th
 | Service | Image | Exposed | Notes |
 |---|---|---|---|
 | `db` | `postgres:17-alpine` | nowhere | Lives only on an `internal` network with no outside access. Data in the `db-data` volume. |
-| `app` | `ghcr.io/alacrity-education/wgdirector:<version>` | `127.0.0.1:8080` | Read-only root filesystem, tmpfs `/tmp`, all capabilities dropped, `no-new-privileges`, 320 MB memory cap with a lean JVM profile, rotated JSON logs. |
+| `app` | `ghcr.io/alacrity-education/wgdirector:<version>` | `127.0.0.1:8080` | Read-only root filesystem, tmpfs `/tmp`, all capabilities dropped, `no-new-privileges`, 480 MB memory cap with a lean JVM profile, rotated JSON logs. |
 
 The app joins two networks: `internal` (to reach the database) and `egress` (to reach Authentik and the MikroTik router).
 
@@ -44,15 +44,15 @@ wgdirector.example.org {
 
 The template is sized for a small installation (tens of users, under ~100 tunnels). Measured on the
 real workload, the app's live heap peaks around 40 MB; the fixed cost is non-heap memory (class
-metadata ~85 MB, JIT code cache, symbols), about 150 MB. The JVM is capped at a 96 MB heap with serial
-GC and the C1-only JIT, so its worst case is about 265 MB against a `mem_limit` of 320 MB.
+metadata ~85 MB, JIT code cache, symbols), about 150 MB. The JVM is capped at a 144 MB heap (about 3.5x the measured peak) with
+serial GC and the C1-only JIT, so its worst case is about 315 MB against a `mem_limit` of 480 MB.
 `-XX:+ExitOnOutOfMemoryError` makes the container restart cleanly instead of limping on.
 
 For a bigger installation, raise both together in `.env`, for example:
 
 ```sh
-WGDIRECTOR_MEM_LIMIT=512m
-WGDIRECTOR_JAVA_OPTS=-Xmx256m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/tmp
+WGDIRECTOR_MEM_LIMIT=768m
+WGDIRECTOR_JAVA_OPTS=-Xmx384m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -Djava.io.tmpdir=/tmp
 ```
 
 ## Upgrading
