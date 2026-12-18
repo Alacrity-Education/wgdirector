@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Error')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main id="main" class="container narrow">
+    <h1>Something went wrong</h1>
+    <p>The request could not be completed. Please try again later or contact an administrator.</p>
+    <p th:if="${status != null}">Status: <code th:text="${status}">500</code></p>
+    <p><a class="btn" th:href="@{/}">Back to my tunnels</a></p>
+</main>
+</body>
+</html>

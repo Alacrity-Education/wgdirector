@@ -1,0 +1,11 @@
+target/
+target-*/
+.git/
+.idea/
+*.iml
+.env
+dev/
+docs/
+*.md
+compose.yaml
+Dockerfile

@@ -1,0 +1,32 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:wgdirector;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+  flyway:
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  security:
+    oauth2:
+      client:
+        registration:
+          authentik:
+            client-id: test
+            client-secret: test
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email,groups
+        provider:
+          authentik:
+            authorization-uri: http://idp.test/authorize
+            token-uri: http://idp.test/token
+            user-info-uri: http://idp.test/userinfo
+            jwk-set-uri: http://idp.test/jwks
+            user-name-attribute: preferred_username
+wgdirector:
+  router:
+    endpoint-host: vpn.test
+  scrub:
+    cron: "-"

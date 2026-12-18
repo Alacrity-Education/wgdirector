@@ -1,0 +1,41 @@
+# Local PostgreSQL for WGDirector. Start with: docker compose up -d db
+# Whole stack (DB + app):                      docker compose --profile app up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wgdirector
+      POSTGRES_USER: wgdirector
+      POSTGRES_PASSWORD: ${WGDIRECTOR_DB_PASSWORD:-wgdirector}
+    ports:
+      - "127.0.0.1:${WGDIRECTOR_DB_PORT:-5432}:5432"
+    volumes:
+      - wgdirector-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wgdirector -d wgdirector"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    profiles: ["app"]
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env            # copy .env.example to .env first
+    environment:
+      WGDIRECTOR_DB_URL: jdbc:postgresql://db:5432/wgdirector
+    ports:
+      - "127.0.0.1:8080:8080" # put a TLS-terminating reverse proxy in front
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  wgdirector-db:

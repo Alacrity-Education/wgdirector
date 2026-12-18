@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<span th:fragment="badge(t)">
+    <span class="badge badge-pending" th:if="${!t.approved}">Pending approval</span>
+    <span class="badge badge-on" th:if="${t.approved and t.enabled}">enabled</span>
+    <span class="badge badge-off" th:if="${t.approved and !t.enabled}" th:text="${t.disabledReason != null ? 'disabled (' + #strings.toLowerCase(t.disabledReason.name()) + ')' : 'disabled'}">disabled</span>
+    <span class="badge badge-pin" th:if="${t.pinned}">pinned</span>
+</span>
+</body>
+</html>

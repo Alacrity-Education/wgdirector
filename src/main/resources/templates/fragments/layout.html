@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title th:text="${title} + ' - WGDirector'">WGDirector</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="nav" class="site-header">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="bar">
+        <a class="brand" th:href="@{/}">WGDirector</a>
+        <nav aria-label="Main" th:if="${currentUser != null}">
+            <ul class="nav-list">
+                <li><a th:href="@{/}">My tunnels</a></li>
+                <li th:if="${currentUser.admin()}"><a th:href="@{/admin}">Admin</a></li>
+            </ul>
+        </nav>
+        <div class="user" th:if="${currentUser != null}">
+            <span class="user-name" th:text="${currentUser.displayName() != null ? currentUser.displayName() : currentUser.username()}">user</span>
+            <form th:action="@{/logout}" method="post" class="inline">
+                <button type="submit" class="btn btn-small">Log out</button>
+            </form>
+        </div>
+    </div>
+</header>
+<div th:fragment="flash" class="flashes">
+    <p class="flash flash-ok" role="status" th:if="${message != null}" th:text="${message}"></p>
+    <p class="flash flash-error" role="alert" th:if="${error != null}" th:text="${error}"></p>
+</div>
+</body>
+</html>

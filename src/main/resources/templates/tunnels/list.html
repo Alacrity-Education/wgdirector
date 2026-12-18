@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My tunnels')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: nav}"></header>
+<main id="main" class="container">
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div class="page-head">
+        <h1>My tunnels</h1>
+        <a class="btn btn-primary" th:href="@{/tunnels/new}" th:if="${currentUser != null and (currentUser.mayCreate() or currentUser.admin())}">New tunnel</a>
+    </div>
+
+    <section class="notice notice-warn" th:if="${currentUser != null and !currentUser.mayCreate() and !currentUser.admin()}" aria-labelledby="nogroup">
+        <h2 id="nogroup">You cannot create tunnels</h2>
+        <p>Your account is not a member of the required group
+            <code th:text="${userGroup}">wgdirector-users</code>. Ask an administrator to add you.
+            Your existing tunnels are listed below for reference only.</p>
+    </section>
+
+    <p class="notice notice-warn" th:if="${currentUser != null and currentUser.requiresApproval()}">New tunnels you create need administrator approval before they can be enabled.</p>
+
+    <p class="empty" th:if="${#lists.isEmpty(tunnels)}">You have no tunnels yet.</p>
+
+    <div class="table-wrap" th:unless="${#lists.isEmpty(tunnels)}">
+        <table>
+            <caption class="sr-only">Your tunnels</caption>
+            <thead>
+            <tr><th scope="col">Name</th><th scope="col">ID</th><th scope="col">Remote network</th><th scope="col">Status</th><th scope="col">Created</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="t : ${tunnels}">
+                <th scope="row">
+                    <a th:if="${currentUser != null and (currentUser.mayCreate() or currentUser.admin())}" th:href="@{/tunnels/{id}(id=${t.id})}" th:text="${t.name}">name</a>
+                    <span th:unless="${currentUser != null and (currentUser.mayCreate() or currentUser.admin())}" th:text="${t.name}">name</span>
+                </th>
+                <td><code th:text="${t.hexId}">0A1B</code></td>
+                <td th:text="${t.remoteCidr}">10.0.0.0/24</td>
+                <td><span th:replace="~{fragments/status :: badge(${t})}"></span></td>
+                <td th:text="${fmt.time(t.createdAt)}">now</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,81 @@
+spring:
+  application:
+    name: wgdirector
+  datasource:
+    url: ${WGDIRECTOR_DB_URL:jdbc:postgresql://127.0.0.1:5432/wgdirector}
+    username: ${WGDIRECTOR_DB_USER:wgdirector}
+    password: ${WGDIRECTOR_DB_PASSWORD:wgdirector}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  thymeleaf:
+    cache: true
+  security:
+    oauth2:
+      client:
+        registration:
+          authentik:
+            client-id: ${WGDIRECTOR_OIDC_CLIENT_ID:wgdirector}
+            client-secret: ${WGDIRECTOR_OIDC_CLIENT_SECRET:change-me}
+            scope: openid,profile,email,groups,offline_access
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          authentik:
+            # e.g. https://auth.example.org/application/o/wgdirector/
+            issuer-uri: ${WGDIRECTOR_OIDC_ISSUER_URI:https://auth.example.org/application/o/wgdirector/}
+            user-name-attribute: preferred_username
+
+server:
+  port: 8080
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+wgdirector:
+  security:
+    groups-claim: groups
+    user-group: wgdirector-users
+    admin-group: wgdirector-admins
+  addressing:
+    available: [10.0.0.0/8]
+    whitelist: []
+    blacklist: []
+    ptp-router-address: 10.255.255.1
+  router:
+    host: ${WGDIRECTOR_ROUTER_HOST:127.0.0.1}
+    port: ${WGDIRECTOR_ROUTER_PORT:8729}
+    tls: ${WGDIRECTOR_ROUTER_TLS:true}
+    tls-verify: ${WGDIRECTOR_ROUTER_TLS_VERIFY:true}
+    tls-trust-certificate: ${WGDIRECTOR_ROUTER_TLS_TRUST_CERTIFICATE:}
+    username: ${WGDIRECTOR_ROUTER_USERNAME:}
+    password: ${WGDIRECTOR_ROUTER_PASSWORD:}
+    password-command: ${WGDIRECTOR_ROUTER_PASSWORD_COMMAND:}
+    endpoint-host: ${WGDIRECTOR_ENDPOINT_HOST:vpn.example.org}
+  client:
+    allowed-ips: [10.0.0.0/8]
+  membership:
+    check-interval: 30m
+    source: oidc-refresh
+  scrub:
+    cron: "0 30 3 * * *"
+    correct: true
