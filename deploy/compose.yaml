@@ -1,0 +1,73 @@
+# WGDirector production deployment template.
+#
+#   cp .env.example .env      # fill in every value marked REQUIRED
+#   docker compose up -d
+#
+# The app listens on 127.0.0.1:8080 only. Put a TLS-terminating reverse proxy
+# (Caddy, nginx, Traefik) in front of it, and make sure the proxy OVERWRITES
+# X-Forwarded-* headers: the app trusts them to build OIDC redirect URLs.
+name: wgdirector
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wgdirector
+      POSTGRES_USER: wgdirector
+      POSTGRES_PASSWORD: ${WGDIRECTOR_DB_PASSWORD:?set WGDIRECTOR_DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [internal]          # not published on the host
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wgdirector -d wgdirector"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+  app:
+    image: ghcr.io/alacrity-education/wgdirector:${WGDIRECTOR_VERSION:-0.1.0}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      WGDIRECTOR_DB_URL: jdbc:postgresql://db:5432/wgdirector
+      WGDIRECTOR_DB_USER: wgdirector
+      WGDIRECTOR_DB_PASSWORD: ${WGDIRECTOR_DB_PASSWORD:?set WGDIRECTOR_DB_PASSWORD in .env}
+      WGDIRECTOR_OIDC_ISSUER_URI: ${WGDIRECTOR_OIDC_ISSUER_URI:?set WGDIRECTOR_OIDC_ISSUER_URI in .env}
+      WGDIRECTOR_OIDC_CLIENT_ID: ${WGDIRECTOR_OIDC_CLIENT_ID:?set WGDIRECTOR_OIDC_CLIENT_ID in .env}
+      WGDIRECTOR_OIDC_CLIENT_SECRET: ${WGDIRECTOR_OIDC_CLIENT_SECRET:?set WGDIRECTOR_OIDC_CLIENT_SECRET in .env}
+      WGDIRECTOR_ROUTER_HOST: ${WGDIRECTOR_ROUTER_HOST:?set WGDIRECTOR_ROUTER_HOST in .env}
+      WGDIRECTOR_ENDPOINT_HOST: ${WGDIRECTOR_ENDPOINT_HOST:?set WGDIRECTOR_ENDPOINT_HOST in .env}
+    # Optional: CA / self-signed certificate of the router's api-ssl service.
+    # Uncomment, put the PEM next to this file and set
+    # WGDIRECTOR_ROUTER_TLS_TRUST_CERTIFICATE=/run/secrets/router-ca.pem in .env
+    # volumes:
+    #   - ./router-ca.pem:/run/secrets/router-ca.pem:ro
+    ports:
+      - "127.0.0.1:${WGDIRECTOR_HTTP_PORT:-8080}:8080"
+    networks: [internal, egress]  # egress: Authentik + MikroTik router
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 768m
+    logging:
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+networks:
+  internal:
+    internal: true
+  egress: {}
+
+volumes:
+  db-data:

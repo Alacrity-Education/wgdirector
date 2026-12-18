@@ -286,7 +286,9 @@ docker build -t wgdirector:dev .
 docker run --rm --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 --env-file .env wgdirector:dev
 ```
 
-For the whole stack in containers, `docker compose --profile app up -d --build` starts the database and the app with `read_only`, a tmpfs `/tmp`, `cap_drop: [ALL]` and `no-new-privileges`. It listens on `127.0.0.1:8080`. Put a TLS-terminating reverse proxy in front; `server.forward-headers-strategy=framework` honors `X-Forwarded-*`.
+**To deploy a release**, use the template in [`deploy/`](deploy/README.md): the published image, a PostgreSQL reachable only from the app, required settings enforced by Compose, and upgrade/backup steps.
+
+For a locally built stack in containers, `docker compose --profile app up -d --build` starts the database and the app with `read_only`, a tmpfs `/tmp`, `cap_drop: [ALL]` and `no-new-privileges`. It listens on `127.0.0.1:8080`. Put a TLS-terminating reverse proxy in front; `server.forward-headers-strategy=framework` honors `X-Forwarded-*`.
 
 **CI** (`.github/workflows/ci.yml`) runs `./mvnw -B verify` and a Docker build on pushes and pull requests to `main`. **Releases** (`release.yml`) run when a GitHub release is published, or by hand: they build `linux/amd64` and `linux/arm64`, push `ghcr.io/alacrity-education/wgdirector` with tags `{{version}}`, `{{major}}.{{minor}}` and `latest`, and attach a provenance attestation. `scripts/verify-release.sh [version]` creates a test release, watches the workflow and pulls the image anonymously to prove it works.
 
