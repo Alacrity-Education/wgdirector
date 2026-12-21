@@ -161,7 +161,7 @@ class ChrEndToEndIT {
                 .satisfies(m -> {
                     assertThat(m.get("public-key")).isEqualTo(t.getClientPublicKey());
                     assertThat(m.get("allowed-address")).isEqualTo("10.77.1.0/24");
-                    assertThat(m.get("preshared-key")).isEqualTo(t.getPresharedKey());
+                    assertThat(m.get("preshared-key")).isEqualTo("*****");   // set, but masked without "sensitive"
                 });
         assertThat(entries(RouterPaths.IP_ADDRESS, t)).singleElement()
                 .satisfies(m -> assertThat(m.get("address")).isEqualTo("10.77.1.1/24"));
@@ -209,6 +209,8 @@ class ChrEndToEndIT {
 
         // manual modification on the router -> nightly scrub corrects it
         Map<String, String> iface = entries(RouterPaths.WIREGUARD, t).getFirst();
+        // the fixture's API user lacks the "sensitive" policy, like production: secrets are masked
+        assertThat(iface.get("private-key")).isEqualTo("*****");
         router.set(RouterPaths.WIREGUARD, iface.get(".id"), Map.of("mtu", "1300"));
         Map<String, String> peer = entries(RouterPaths.WIREGUARD_PEERS, t).getFirst();
         router.remove(RouterPaths.WIREGUARD_PEERS, peer.get(".id"));
@@ -219,6 +221,8 @@ class ChrEndToEndIT {
         assertThat(report.failed()).isFalse();
         assertThat(report.findings()).anyMatch(f -> f.action() == ScrubReport.Action.CORRECTED
                 && t.getHexId().equals(f.hexId()) && f.message().contains("mtu"));
+        assertThat(report.findings()).noneMatch(f -> f.message().contains("private-key")
+                || f.message().contains("preshared-key"));
         assertThat(report.findings()).anyMatch(f -> f.action() == ScrubReport.Action.ORPHAN_REMOVED
                 && "FFFFF0".equals(f.hexId()));
         assertThat(entries(RouterPaths.WIREGUARD, t).getFirst().get("mtu")).isEqualTo("1420");

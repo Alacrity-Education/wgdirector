@@ -12,7 +12,8 @@
 | `tunnel` | `DefaultTunnelServiceTest`, `MikrotikRouterProvisionerTest`, `WireGuardKeysTest`, `TestSupport` | Lifecycle, approval rules, re-enable rules, cleanup-pending, create serialization across threads, provisioning idempotency/rollback/duplicates, RFC 7748 key vectors, canonical key validation |
 | `router.api` | `RouterOsApiClientTest` (against `FakeRouterOsServer`), `ApiWireCodecTest`, `RouterCredentialsProviderTest`, `RouterOsApiClientIT` | Wire codec, traps, `!fatal`, reconnect on print, timeouts, reply caps, secret masking, insecure-config refusal, credential caching |
 | `membership` | `MembershipCheckJobTest`, `OidcRefreshMembershipSourceTest`, `AuthentikApiMembershipSourceTest` | Revocation, staleness fail-closed, flags refresh for users without tunnels, orphan owners, cleanup retries, rotated tokens, `invalid_grant`, subject mismatch, comma-only group split, token caching |
-| `scrub` | `RouterScrubServiceTest` (+ `RouterScrubServiceAccess`) | In-sync, drift correction, pinned, `correct=false`, missing/duplicate/orphan/leftover entries, normalisation, secret redaction, bare/unmatched comments, failures |
+| `scrub` | `RouterScrubServiceTest` (+ `RouterScrubServiceAccess`) | In-sync, drift correction, pinned, `correct=false`, missing/duplicate/orphan/leftover entries, normalisation, secret redaction, masked secrets (no `sensitive` policy), bare/unmatched comments, failures |
+| `router` | `SecretAttributesTest` | Mask detection; masked private key verified via public key; unverifiable secrets count as matching |
 | `diagnostics` | `RouterDiagnosticsServiceTest` | Ping parsing, timeouts, rate limit, semaphore bound/busy, cache eviction |
 | `clientconfig` | `DefaultClientConfigServiceTest` | wg-quick golden file, placeholder key, AllowedIPs de-dup, IPv6 endpoint, name sanitising, networkd, QR decodes to the wg-quick text |
 | `security` | `SecurityConfigTest`, `OidcCurrentUserProviderTest`, `GroupMapperTest`, `UserSyncServiceTest` | Headers/CSRF/redirects, expired session, live DB roles over session roles, claim parsing, login sync |
@@ -36,7 +37,7 @@ A MikroTik Cloud Hosted Router 7.25.3 (free licence) in a headless QEMU/KVM VM (
 | 12222 | SSH 22 |
 | 18080 | WebFig |
 
-Credentials: `wgdirector` / `wgdirector-dev` (group `full`), `admin` / `wgdirector-dev`.
+Credentials: `wgdirector` / `wgdirector-dev` (group `wgdirector`: `read,write,api,test`, no `sensitive`, as in production), `admin` / `wgdirector-dev`.
 
 ```sh
 cd dev/chr

@@ -134,7 +134,7 @@ docker run --rm --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 --env-file .env 
 
 ## MikroTik setup checklist
 
-1. API user with a restricted group; policies `read, write, api, test` (`test` is needed for ping):
+1. API user with a restricted group; policies `read, write, api, test` (`test` is needed for ping). Do **not** add `sensitive`: WGDirector does not need it, and it would let the API user read every other secret on the router (other WireGuard private keys, PPPoE passwords). Without it the router masks secrets as `*****`; the scrub then checks the private key through the derived public key and cannot check preshared keys (see [background-jobs.md](background-jobs.md)).
 
 ```routeros
 /user group add name=wgdirector policy=read,write,api,test

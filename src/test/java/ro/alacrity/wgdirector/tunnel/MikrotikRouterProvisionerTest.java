@@ -51,6 +51,35 @@ class MikrotikRouterProvisionerTest {
     }
 
     @Test
+    void maskedSecretsAreNotRewrittenWhenPublicKeyMatches() {
+        java.util.List<String> setKeys = new java.util.ArrayList<>();
+        FakeRouterClient recording = new FakeRouterClient() {
+            @Override
+            public synchronized void set(String path, String id, Map<String, String> attributes) {
+                setKeys.addAll(attributes.keySet());
+                super.set(path, id, attributes);
+            }
+        };
+        MikrotikRouterProvisioner p = new MikrotikRouterProvisioner(recording, TestSupport.props(10, 51820, 51830));
+        p.provision(tunnel);
+        recording.maskSecrets = true;   // RouterOS user without the "sensitive" policy
+        p.provision(tunnel);
+        assertThat(setKeys).isEmpty();
+    }
+
+    @Test
+    void maskedPrivateKeyWithWrongPublicKeyIsRewritten() {
+        var kp = WireGuardKeys.generateKeyPair();
+        tunnel.setRouterPrivateKey(kp.privateKey());
+        provisioner.provision(tunnel);
+        router.menu(RouterPaths.WIREGUARD).get(0).put("private-key", WireGuardKeys.generateKeyPair().privateKey());
+        router.maskSecrets = true;
+        provisioner.provision(tunnel);
+        router.maskSecrets = false;
+        assertThat(router.menu(RouterPaths.WIREGUARD).get(0)).containsEntry("private-key", kp.privateKey());
+    }
+
+    @Test
     void rollsBackOnFailure() {
         router.failOnAdd = RouterPaths.IP_ADDRESS;
         assertThatThrownBy(() -> provisioner.provision(tunnel))

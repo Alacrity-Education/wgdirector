@@ -113,7 +113,7 @@ Make a restricted API user:
 /user add name=wgdirector group=wgdirector password="<strong password>"
 ```
 
-`test` is there for the ping diagnostic. Prefer API-SSL on 8729 with a certificate, locked to the app's address:
+`test` is there for the ping diagnostic. Leave out `sensitive`: without it the router shows secrets as `*****`, which WGDirector handles (the scrub checks the router's private key through its public key), and the API user can't read your other WireGuard keys or PPPoE passwords. Prefer API-SSL on 8729 with a certificate, locked to the app's address:
 
 ```routeros
 /ip service set api-ssl certificate=<cert> disabled=no address=<app-ip>/32

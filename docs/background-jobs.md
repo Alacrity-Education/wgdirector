@@ -77,7 +77,7 @@ Entries in `/interface/wireguard`, `/interface/wireguard/peers`, `/ip/address` w
 | `allowed-address` | split on `,`, trimmed, compared as a sorted set (order irrelevant) |
 | `listen-port`, `mtu` | compared numerically |
 
-A present-but-different secret (`private-key`, `preshared-key`, e.g. an empty value when one is desired) is a divergence, reported as `expected '<redacted>', found '<redacted>'`.
+A present-but-different secret (`private-key`, `preshared-key`, e.g. an empty value when one is desired) is a divergence, reported as `expected '<redacted>', found '<redacted>'`. Secrets are compared as far as the router shows them. Without the `sensitive` policy (the recommended setup) RouterOS prints them as `*****`: a masked `private-key` is verified through the interface's `public-key`, which the router derives from it; a masked `preshared-key` cannot be verified and is skipped. With `sensitive`, both are compared in clear.
 
 ### Correct mode (`wgdirector.scrub.correct`, default `true`)
 

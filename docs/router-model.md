@@ -32,7 +32,7 @@ Anything else on an entry (extra attributes set by an admin) is ignored when com
 1. `ensure` interface, then peer, then ip address (the order matters: the peer and address reference the interface by name).
 2. `ensure(path, comment, desired)`:
    - `print` by comment; none found -> `add`.
-   - found -> keep the first, `remove` any duplicates (logged at WARN), then `set` only the attributes that differ. A secret attribute (`private-key`, `preshared-key`) that the router does not echo back is never treated as a difference; if the router does return it, it is compared like any other.
+   - found -> keep the first, `remove` any duplicates (logged at WARN), then `set` only the attributes that differ. A secret attribute (`private-key`, `preshared-key`) that the router does not echo back is never treated as a difference. Secrets are compared as far as the router shows them. Without the `sensitive` policy (the recommended setup) RouterOS prints them as `*****`: a masked `private-key` is verified through the interface's `public-key`, which the router derives from it; a masked `preshared-key` cannot be verified and is skipped. With `sensitive`, both are compared in clear. (`SecretAttributes`, shared with the scrub.)
 3. On any `RouterException`: roll back **by comment** (remove everything carrying the comment from all three menus, ip address first), log incomplete rollbacks, and throw `RouterOperationException`. Rollback is by comment rather than by recorded ids because an `add` that timed out may still have succeeded on the router.
 
 Callers (`DefaultTunnelService`):
@@ -115,4 +115,4 @@ Also checked, router-independent: existing tunnels' `remote_cidr` overlap (exclu
 - Errors are `!trap =message=...` followed by `!done` (e.g. `failure: already have interface with name ...`, `no such item (4)`).
 - `/interface/wireguard/add` accepts `=private-key=` (validated), otherwise generates one.
 - Peer `last-handshake` and `persistent-keepalive` are only present when set / after a handshake; `current-endpoint-port` is `0` when unknown.
-- Secrets (`private-key`, `preshared-key`) may not be echoed back on `print`.
+- Secrets (`private-key`, `preshared-key`) print as `*****` for a user without the `sensitive` policy (verified on 7.25.3); `public-key` is always readable.

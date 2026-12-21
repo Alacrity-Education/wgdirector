@@ -23,6 +23,7 @@ import ro.alacrity.wgdirector.domain.TunnelRepository;
 import ro.alacrity.wgdirector.router.DesiredEntries;
 import ro.alacrity.wgdirector.router.RouterClient;
 import ro.alacrity.wgdirector.router.RouterPaths;
+import ro.alacrity.wgdirector.router.SecretAttributes;
 import ro.alacrity.wgdirector.scrub.ScrubReport.Action;
 import ro.alacrity.wgdirector.scrub.ScrubReport.Finding;
 
@@ -34,7 +35,6 @@ import ro.alacrity.wgdirector.scrub.ScrubReport.Finding;
 public class RouterScrubService {
     private static final Logger log = LoggerFactory.getLogger("ro.alacrity.wgdirector.scrub");
     private static final String ACTOR = "system";
-    private static final Set<String> SECRET_KEYS = Set.of("private-key", "preshared-key");
     private static final Set<String> NUMERIC_KEYS = Set.of("listen-port", "mtu");
     /** Creation order; removal uses the reverse of this (ip address, peer, interface). */
     private static final List<String> MENUS =
@@ -181,7 +181,10 @@ public class RouterScrubService {
                 if (actual == null) {
                     continue;   // router did not return it: nothing to compare
                 }
-                if (!equal(w.getKey(), w.getValue(), actual)) {
+                boolean same = SecretAttributes.isSecret(w.getKey())
+                        ? SecretAttributes.matches(w.getKey(), w.getValue(), entry)
+                        : equal(w.getKey(), w.getValue(), actual);
+                if (!same) {
                     diffs.put(w.getKey(), w.getValue());
                     descr.add(describe(w.getKey(), w.getValue(), actual));
                 }
@@ -272,7 +275,7 @@ public class RouterScrubService {
     // ---- comparison helpers -------------------------------------------------------------------
 
     private static String describe(String key, String expected, String found) {
-        if (SECRET_KEYS.contains(key)) {
+        if (SecretAttributes.isSecret(key)) {
             return key + ": expected '<redacted>', found '<redacted>'";
         }
         return key + ": expected '" + sanitize(expected) + "', found '" + sanitize(found) + "'";

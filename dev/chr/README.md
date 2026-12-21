@@ -9,7 +9,7 @@ A tiny RouterOS v7 CHR VM (1 vCPU, 512 MB, KVM, headless) for developing/testing
 | API-SSL | `127.0.0.1:18729` -> 8729 (no certificate configured) |
 | SSH | `127.0.0.1:12222` -> 22 (`ssh -p 12222 admin@127.0.0.1`) |
 | WebFig | http://127.0.0.1:18080 |
-| App user | `wgdirector` / `wgdirector-dev` (group `full`) |
+| App user | `wgdirector` / `wgdirector-dev` (group `wgdirector`: `read,write,api,test`, no `sensitive`, as in production) |
 | Admin | `admin` / `wgdirector-dev` |
 
 All forwards bind to 127.0.0.1 only (QEMU user-mode networking; the router's ether1 is 10.0.2.15/24 via DHCP).

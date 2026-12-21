@@ -186,6 +186,34 @@ class RouterScrubServiceTest {
     }
 
     @Test
+    void maskedSecretsWithMatchingPublicKeyAreInSync() {
+        useRealKeys();
+        router.maskSecrets = true;
+        ScrubReport r = service(true).scrub();
+        assertThat(r.findings()).isEmpty();
+        verify(audit, never()).record(any(), any(), any(), any());
+    }
+
+    @Test
+    void maskedPrivateKeyReplacedOnRouterIsDetectedViaPublicKey() {
+        useRealKeys();
+        first(RouterPaths.WIREGUARD).put("private-key",
+                ro.alacrity.wgdirector.tunnel.WireGuardKeys.generateKeyPair().privateKey());
+        router.maskSecrets = true;
+        ScrubReport r = service(true).scrub();
+        assertThat(r.count(ScrubReport.Action.CORRECTED)).isEqualTo(1);
+        assertThat(warned("private-key: expected '<redacted>'")).isTrue();
+        router.maskSecrets = false;
+        assertThat(first(RouterPaths.WIREGUARD)).containsEntry("private-key", tunnel.getRouterPrivateKey());
+    }
+
+    private void useRealKeys() {
+        var kp = ro.alacrity.wgdirector.tunnel.WireGuardKeys.generateKeyPair();
+        tunnel.setRouterPrivateKey(kp.privateKey());
+        first(RouterPaths.WIREGUARD).put("private-key", kp.privateKey());
+    }
+
+    @Test
     void secretsNeverLogged() {
         first(RouterPaths.WIREGUARD).put("private-key", "OTHERSECRET=");
         service(true).scrub();

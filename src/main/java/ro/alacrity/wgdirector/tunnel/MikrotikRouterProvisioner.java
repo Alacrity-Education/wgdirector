@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +12,7 @@ import org.springframework.stereotype.Service;
 import ro.alacrity.wgdirector.config.WgDirectorProperties;
 import ro.alacrity.wgdirector.domain.Tunnel;
 import ro.alacrity.wgdirector.router.DesiredEntries;
+import ro.alacrity.wgdirector.router.SecretAttributes;
 import ro.alacrity.wgdirector.router.RouterClient;
 import ro.alacrity.wgdirector.router.RouterException;
 import ro.alacrity.wgdirector.router.RouterPaths;
@@ -21,8 +21,6 @@ import ro.alacrity.wgdirector.router.RouterPaths;
 @Service
 public class MikrotikRouterProvisioner implements RouterProvisioner {
     private static final Logger log = LoggerFactory.getLogger(MikrotikRouterProvisioner.class);
-    /** Secrets that the router may not echo back on print; never compared. */
-    private static final Set<String> SECRET_ATTRIBUTES = Set.of("private-key", "preshared-key");
 
     private final RouterClient router;
     private final WgDirectorProperties props;
@@ -67,7 +65,10 @@ public class MikrotikRouterProvisioner implements RouterProvisioner {
         Map<String, String> diff = new LinkedHashMap<>();
         desired.forEach((k, v) -> {
             String actual = keep.get(k);
-            if (actual == null ? !SECRET_ATTRIBUTES.contains(k) : !actual.equals(v)) {
+            boolean differs = SecretAttributes.isSecret(k)
+                    ? !SecretAttributes.matches(k, v, keep)
+                    : actual == null || !actual.equals(v);
+            if (differs) {
                 diff.put(k, v);
             }
         });

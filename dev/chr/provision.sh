@@ -2,7 +2,7 @@
 # Idempotent first-boot provisioning of the CHR dev router via its serial console.
 #  - admin password      -> wgdirector-dev
 #  - api service enabled  on 8728
-#  - user wgdirector / wgdirector-dev in group full
+#  - user wgdirector / wgdirector-dev in group wgdirector (read,write,api,test: no "sensitive", as in production)
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 SOCK="$DIR/run/serial.sock"
@@ -86,8 +86,10 @@ def cmd(c):
 # Re-apply in case admin was not forced to change password
 cmd(f'/user set [find name=admin] password="{PW}"')
 cmd('/ip service set api disabled=no port=8728')
-cmd(f'/user add name=wgdirector group=full password="{PW}" comment="WGDirector dev"')  # fails harmlessly if it exists
-cmd(f'/user set [find name=wgdirector] group=full password="{PW}"')
+cmd('/user group add name=wgdirector policy=read,write,api,test')  # fails harmlessly if it exists
+cmd('/user group set [find name=wgdirector] policy=read,write,api,test')
+cmd(f'/user add name=wgdirector group=wgdirector password="{PW}" comment="WGDirector dev"')  # fails harmlessly if it exists
+cmd(f'/user set [find name=wgdirector] group=wgdirector password="{PW}"')
 cmd('/ip service print where name~"api"')
 cmd('/user print where name~"admin|wgdirector"')
 send("/quit\r")

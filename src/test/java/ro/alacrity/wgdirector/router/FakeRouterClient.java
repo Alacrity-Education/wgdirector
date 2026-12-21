@@ -20,6 +20,8 @@ public class FakeRouterClient implements RouterClient {
     private final AtomicInteger ids = new AtomicInteger(0x10);
     public volatile String failOnAdd;
     public volatile boolean unreachable;
+    /** Simulate a user without the "sensitive" policy: secrets print as "*****", interfaces get a public-key. */
+    public volatile boolean maskSecrets;
 
     public synchronized List<Map<String, String>> menu(String path) {
         return menus.computeIfAbsent(path, k -> new ArrayList<>());
@@ -38,7 +40,27 @@ public class FakeRouterClient implements RouterClient {
     @Override
     public synchronized List<Map<String, String>> print(String path) {
         check();
-        return menu(path).stream().map(m -> (Map<String, String>) new LinkedHashMap<>(m)).toList();
+        return menu(path).stream().map(m -> (Map<String, String>) maskIfNeeded(new LinkedHashMap<>(m))).toList();
+    }
+
+    private Map<String, String> maskIfNeeded(Map<String, String> m) {
+        if (!maskSecrets) {
+            return m;
+        }
+        String priv = m.get(SecretAttributes.PRIVATE_KEY);
+        if (priv != null && !priv.isEmpty()) {
+            try {
+                m.put("public-key", ro.alacrity.wgdirector.tunnel.WireGuardKeys.publicFromPrivate(priv));
+            } catch (IllegalArgumentException ignored) {
+                // test data with a non-key value: no public key, like a router would never have
+            }
+            m.put(SecretAttributes.PRIVATE_KEY, "*****");
+        }
+        String psk = m.get(SecretAttributes.PRESHARED_KEY);
+        if (psk != null && !psk.isEmpty()) {
+            m.put(SecretAttributes.PRESHARED_KEY, "*****");
+        }
+        return m;
     }
 
     @Override
