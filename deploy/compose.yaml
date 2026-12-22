@@ -3,7 +3,8 @@
 #   cp .env.example .env      # fill in every value marked REQUIRED
 #   docker compose up -d
 #
-# The app listens on 127.0.0.1:8080 only. Put a TLS-terminating reverse proxy
+# The app listens on 127.0.0.1:8080 by default (WGDIRECTOR_HTTP_BIND / _PORT to
+# change, e.g. a LAN address when the proxy runs on another host). Put a TLS-terminating reverse proxy
 # (Caddy, nginx, Traefik) in front of it, and make sure the proxy OVERWRITES
 # X-Forwarded-* headers: the app trusts them to build OIDC redirect URLs.
 name: wgdirector
@@ -58,7 +59,7 @@ services:
     # volumes:
     #   - ./router-ca.pem:/run/secrets/router-ca.pem:ro
     ports:
-      - "127.0.0.1:${WGDIRECTOR_HTTP_PORT:-8080}:8080"
+      - "${WGDIRECTOR_HTTP_BIND:-127.0.0.1}:${WGDIRECTOR_HTTP_PORT:-8080}:8080"
     networks: [internal, egress]  # egress: Authentik + MikroTik router
     read_only: true
     tmpfs:

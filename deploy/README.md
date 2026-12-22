@@ -8,7 +8,7 @@ This folder is a ready-to-copy Docker Compose template for a production host: th
 | Service | Image | Exposed | Notes |
 |---|---|---|---|
 | `db` | `postgres:17-alpine` | nowhere | Lives only on an `internal` network with no outside access. Data in the `db-data` volume. |
-| `app` | `ghcr.io/alacrity-education/wgdirector:<version>` | `127.0.0.1:8080` | Read-only root filesystem, tmpfs `/tmp`, all capabilities dropped, `no-new-privileges`, 480 MB memory cap with a lean JVM profile, rotated JSON logs. |
+| `app` | `ghcr.io/alacrity-education/wgdirector:<version>` | `127.0.0.1:8080` (configurable) | Read-only root filesystem, tmpfs `/tmp`, all capabilities dropped, `no-new-privileges`, 480 MB memory cap with a lean JVM profile, rotated JSON logs. |
 
 The app joins two networks: `internal` (to reach the database) and `egress` (to reach Authentik and the MikroTik router).
 
@@ -28,7 +28,8 @@ The app joins two networks: `internal` (to reach the database) and `egress` (to 
    docker compose up -d
    docker compose logs -f app
    ```
-6. Put a TLS-terminating reverse proxy in front of `127.0.0.1:8080`. It must **overwrite**
+6. Put a TLS-terminating reverse proxy in front of `127.0.0.1:8080`. If the proxy runs on another host, set
+   `WGDIRECTOR_HTTP_BIND` to this host's LAN address and allow only the proxy to reach that port. It must **overwrite**
    `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-For`: the app trusts them to build OIDC
    redirect URLs.
 
