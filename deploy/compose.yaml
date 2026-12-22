@@ -28,7 +28,7 @@ services:
       - no-new-privileges:true
 
   app:
-    image: ghcr.io/alacrity-education/wgdirector:${WGDIRECTOR_VERSION:-0.1.0}
+    image: ghcr.io/alacrity-education/wgdirector:${WGDIRECTOR_VERSION:-0.1.1}
     restart: unless-stopped
     depends_on:
       db:
