@@ -13,7 +13,7 @@
     <section class="notice notice-warn" th:if="${currentUser != null and !currentUser.mayCreate() and !currentUser.admin()}" aria-labelledby="nogroup">
         <h2 id="nogroup">You cannot create tunnels</h2>
         <p>Your account is not a member of the required group
-            <code th:text="${userGroup}">wgdirector-users</code>. Ask an administrator to add you.
+            <th:block th:each="g, st : ${userGroups}"><code th:text="${g}">wgdirector-users</code><th:block th:unless="${st.last}"> or </th:block></th:block>. Ask an administrator to add you.
             Your existing tunnels are listed below for reference only.</p>
     </section>
 

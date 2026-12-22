@@ -60,16 +60,16 @@ public class GroupMapper {
     }
 
     public boolean isAdmin(Set<String> groups) {
-        return groups.contains(props.adminGroup());
+        return props.inAdminGroups(groups);
     }
 
     public boolean mayCreate(Set<String> groups) {
-        return groups.contains(props.userGroup()) || isAdmin(groups) || requiresApproval(groups);
+        return props.inUserGroups(groups) || isAdmin(groups) || requiresApproval(groups);
     }
 
-    /** Only in the approval group (not user/admin): tunnels need admin approval before enabling. */
+    /** Only in an approval group (not a user/admin group): tunnels need admin approval before enabling. */
     public boolean requiresApproval(Set<String> groups) {
-        return groups.contains(props.approvalGroup()) && !groups.contains(props.userGroup()) && !isAdmin(groups);
+        return props.inApprovalGroups(groups) && !props.inUserGroups(groups) && !isAdmin(groups);
     }
 
     public List<GrantedAuthority> authorities(Set<String> groups) {

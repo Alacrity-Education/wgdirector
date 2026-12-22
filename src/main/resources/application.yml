@@ -54,8 +54,10 @@ management:
 wgdirector:
   security:
     groups-claim: groups
-    user-group: wgdirector-users
-    admin-group: wgdirector-admins
+    # Each is a list of group names (comma-separated in env vars); membership of any one grants the role
+    user-groups: wgdirector-users
+    admin-groups: wgdirector-admins
+    approval-groups: wgdirector-requesters
   addressing:
     available: [10.0.0.0/8]
     whitelist: []

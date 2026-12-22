@@ -133,9 +133,9 @@ public class MembershipCheckJob {
         boolean requiresApproval = false;
         if (groups.isPresent()) {
             Set<String> g = groups.get();
-            admin = g.contains(sec.adminGroup());
-            boolean inUser = g.contains(sec.userGroup());
-            boolean inApproval = g.contains(sec.approvalGroup());
+            admin = sec.inAdminGroups(g);
+            boolean inUser = sec.inUserGroups(g);
+            boolean inApproval = sec.inApprovalGroups(g);
             mayCreate = admin || inUser || inApproval;
             requiresApproval = inApproval && !inUser && !admin;
             user.setGroups(String.join("\n", g));

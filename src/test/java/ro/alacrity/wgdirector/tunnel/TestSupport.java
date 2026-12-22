@@ -14,7 +14,7 @@ final class TestSupport {
                 Duration.ofSeconds(30), Duration.ofSeconds(10), Duration.ofSeconds(30), Duration.ofMinutes(10),
                 "vpn.example.org", portMin, portMax, "wgdir-", 1420, false);
         return new WgDirectorProperties(
-                new WgDirectorProperties.Security("groups", "users", "admins", "authentik", maxTunnels, "requesters", 2, Duration.ofHours(8)),
+                new WgDirectorProperties.Security("groups", java.util.List.of("users"), java.util.List.of("admins"), "authentik", maxTunnels, java.util.List.of("requesters"), 2, Duration.ofHours(8)),
                 null, router, null, null, null);
     }
 

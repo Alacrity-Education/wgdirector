@@ -14,9 +14,9 @@
 
 | Group (property, default) | Roles granted | Effect |
 |---|---|---|
-| user group (`user-group`, `wgdirector-users`) | `ROLE_USER` | May create and manage own tunnels |
-| approval/requester group (`approval-group`, `wgdirector-requesters`) | `ROLE_USER` + `ROLE_REQUESTER`, only when **not** also in user or admin group | May create tunnels, but each needs admin approval |
-| admin group (`admin-group`, `wgdirector-admins`) | `ROLE_USER` + `ROLE_ADMIN` | Manages all tunnels, approves, pins, runs jobs; exempt from quotas and min prefix |
+| user groups (`user-groups`, default `wgdirector-users`) | `ROLE_USER` | May create and manage own tunnels |
+| approval/requester groups (`approval-groups`, default `wgdirector-requesters`) | `ROLE_USER` + `ROLE_REQUESTER`, only when **not** also in a user or admin group | May create tunnels, but each needs admin approval |
+| admin groups (`admin-groups`, default `wgdirector-admins`) | `ROLE_USER` + `ROLE_ADMIN` | Manages all tunnels, approves, pins, runs jobs; exempt from quotas and min prefix |
 
 `mayCreate` = in any of the three. `requiresApproval` = in the approval group and in neither of the others. Quotas: `max-tunnels-per-user` (10, 0 = unlimited, admins exempt), `max-pending-per-user` (2, requesters only, counts unapproved tunnels).
 

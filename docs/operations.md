@@ -9,9 +9,11 @@ All settings are `wgdirector.*` (record `WgDirectorProperties`). Environment var
 | Property | Env var | Default | Meaning |
 |---|---|---|---|
 | `groups-claim` | `WGDIRECTOR_SECURITY_GROUPS_CLAIM` | `groups` | Claim carrying the groups (array or comma-separated string) |
-| `user-group` | `WGDIRECTOR_SECURITY_USER_GROUP` | `wgdirector-users` | Members may create/manage their own tunnels |
-| `admin-group` | `WGDIRECTOR_SECURITY_ADMIN_GROUP` | `wgdirector-admins` | Members manage all tunnels |
-| `approval-group` | `WGDIRECTOR_SECURITY_APPROVAL_GROUP` | `wgdirector-requesters` | Members may create tunnels that need admin approval (ignored if also in user/admin group) |
+| `user-groups` | `WGDIRECTOR_SECURITY_USER_GROUPS` | `wgdirector-users` | List (comma-separated in env); members of any may create/manage their own tunnels |
+| `admin-groups` | `WGDIRECTOR_SECURITY_ADMIN_GROUPS` | `wgdirector-admins` | List; members of any manage all tunnels |
+| `approval-groups` | `WGDIRECTOR_SECURITY_APPROVAL_GROUPS` | `wgdirector-requesters` | List; members may create tunnels that need admin approval (ignored if also in a user/admin group) |
+
+Group names match exactly (case-sensitive); one group may appear in several lists (e.g. `ItAdmins` as both user and admin group). Since 0.1.3; the singular `user-group`/`admin-group`/`approval-group` of 0.1.0-0.1.2 are no longer read.
 | `registration-id` | `WGDIRECTOR_SECURITY_REGISTRATION_ID` | `authentik` | Spring client registration id used for login and token refresh |
 | `max-tunnels-per-user` | `WGDIRECTOR_SECURITY_MAX_TUNNELS_PER_USER` | `10` | Tunnel cap for non-admins (0 = unlimited) |
 | `max-pending-per-user` | `WGDIRECTOR_SECURITY_MAX_PENDING_PER_USER` | `2` | Max unapproved tunnels per requester |

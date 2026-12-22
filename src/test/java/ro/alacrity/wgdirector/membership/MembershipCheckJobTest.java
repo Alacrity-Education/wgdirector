@@ -44,7 +44,7 @@ class MembershipCheckJobTest {
         tunnelService = mock(TunnelService.class);
         audit = mock(AuditService.class);
         WgDirectorProperties props = new WgDirectorProperties(
-                new WgDirectorProperties.Security("groups", "users", "admins", "authentik", 10, "requesters", 2, java.time.Duration.ofHours(8)),
+                new WgDirectorProperties.Security("groups", java.util.List.of("users"), java.util.List.of("admins"), "authentik", 10, java.util.List.of("requesters"), 2, java.time.Duration.ofHours(8)),
                 null, null, null,
                 new WgDirectorProperties.Membership(null, "oidc-refresh", null, true, java.time.Duration.ofHours(2)), null);
         job = new MembershipCheckJob(source, users, tunnels, tunnelService, audit, props);

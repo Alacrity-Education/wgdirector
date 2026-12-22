@@ -100,7 +100,7 @@ The app starts, `/actuator/health` reports UP and `/` redirects to `/oauth2/auth
    return {"groups": [g.name for g in request.user.ak_groups.all()]}
    ```
    If you name the claim something else, set `wgdirector.security.groups-claim`.
-5. Create the groups `wgdirector-users`, `wgdirector-requesters` and `wgdirector-admins` (or rename them with `wgdirector.security.user-group`, `approval-group` and `admin-group`) and bind the application to them.
+5. Create the groups `wgdirector-users`, `wgdirector-requesters` and `wgdirector-admins` (or map existing groups with `wgdirector.security.user-groups`, `approval-groups` and `admin-groups`, each a list) and bind the application to them.
 
 `offline_access` is not decoration. The membership re-check redeems the refresh token stored at login (`membership.source: oidc-refresh`); without it the app cannot see group changes. The alternative is `membership.source: authentik-api` with `membership.authentik.base-url` and an API token (`token` or `token-command`) belonging to a user who can read users and groups.
 
@@ -206,9 +206,9 @@ Three groups, mapped by name from the groups claim:
 
 | Group (default) | Property | Can do |
 |---|---|---|
-| `wgdirector-users` | `security.user-group` | Create and manage their own tunnels, up to `max-tunnels-per-user` (10; 0 means unlimited) |
-| `wgdirector-requesters` | `security.approval-group` | Create tunnels, but each one waits for an admin; at most `max-pending-per-user` (2) at a time |
-| `wgdirector-admins` | `security.admin-group` | Everything above without the limits, plus see, approve, pin and disable anyone's tunnel |
+| `wgdirector-users` | `security.user-groups` | Create and manage their own tunnels, up to `max-tunnels-per-user` (10; 0 means unlimited) |
+| `wgdirector-requesters` | `security.approval-groups` | Create tunnels, but each one waits for an admin; at most `max-pending-per-user` (2) at a time |
+| `wgdirector-admins` | `security.admin-groups` | Everything above without the limits, plus see, approve, pin and disable anyone's tunnel |
 
 Being in the user or admin group beats being in the approval group: a requester who is also a user needs no approval.
 
@@ -258,7 +258,7 @@ Setting any index replaces the whole list from `application.yml`. The ones you w
 
 | Property | Default | What it does |
 |---|---|---|
-| `security.user-group` / `approval-group` / `admin-group` | `wgdirector-users` / `wgdirector-requesters` / `wgdirector-admins` | The three roles |
+| `security.user-groups` / `approval-groups` / `admin-groups` | `wgdirector-users` / `wgdirector-requesters` / `wgdirector-admins` | The three roles; each a list of existing group names (comma-separated in env vars), membership of any one counts |
 | `security.max-tunnels-per-user` | `10` | Tunnel cap for non-admins (0 = unlimited) |
 | `addressing.available` | `[10.0.0.0/8]` | Where tunnels may live |
 | `addressing.whitelist` / `blacklist` | empty | Patches on top of `available`, most specific wins |

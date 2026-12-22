@@ -24,24 +24,42 @@ public record WgDirectorProperties(
     public record Security(
             /** Name of the ID-token / userinfo claim that carries the user's groups. */
             @DefaultValue("groups") String groupsClaim,
-            /** Members of this group may create and manage their own tunnels. */
-            @DefaultValue("wgdirector-users") String userGroup,
-            /** Members of this group may manage the tunnels of all users. */
-            @DefaultValue("wgdirector-admins") String adminGroup,
+            /** Members of any of these groups may create and manage their own tunnels. */
+            @DefaultValue("wgdirector-users") List<String> userGroups,
+            /** Members of any of these groups may manage the tunnels of all users. */
+            @DefaultValue("wgdirector-admins") List<String> adminGroups,
             /** Spring Security client registration id used for login. */
             @DefaultValue("authentik") String registrationId,
             /** Maximum tunnels a non-admin user may own (0 = unlimited). */
             @DefaultValue("10") int maxTunnelsPerUser,
             /**
-             * Members of this group may create tunnels, but each tunnel must be approved by an
+             * Members of any of these groups may create tunnels, but each tunnel must be approved by an
              * admin before it can be enabled. Once approved the owner can toggle it freely.
-             * Membership of the user group or admin group takes precedence (no approval needed).
+             * Membership of a user or admin group takes precedence (no approval needed).
              */
-            @DefaultValue("wgdirector-requesters") String approvalGroup,
+            @DefaultValue("wgdirector-requesters") List<String> approvalGroups,
             /** Maximum tunnels awaiting approval per requester. */
             @DefaultValue("2") int maxPendingPerUser,
             /** Absolute session lifetime; after this the user must log in again (re-reads groups). */
             @DefaultValue("8h") Duration maxSessionAge) {
+
+        public boolean inAdminGroups(java.util.Collection<String> groups) {
+            return anyIn(adminGroups, groups);
+        }
+
+        public boolean inUserGroups(java.util.Collection<String> groups) {
+            return anyIn(userGroups, groups);
+        }
+
+        public boolean inApprovalGroups(java.util.Collection<String> groups) {
+            return anyIn(approvalGroups, groups);
+        }
+
+        /** Exact, case-sensitive match of any configured (non-blank) group name. */
+        private static boolean anyIn(List<String> configured, java.util.Collection<String> groups) {
+            return configured != null && groups != null && configured.stream()
+                    .filter(c -> c != null && !c.isBlank()).map(String::strip).anyMatch(groups::contains);
+        }
     }
 
     /**

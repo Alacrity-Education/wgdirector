@@ -26,7 +26,7 @@ class OidcCurrentUserProviderTest {
 
     private final AppUserRepository repo = mock(AppUserRepository.class);
     private final WgDirectorProperties props = new WgDirectorProperties(
-            new WgDirectorProperties.Security("groups", "users", "admins", "authentik", 10, "requesters", 2,
+            new WgDirectorProperties.Security("groups", java.util.List.of("users"), java.util.List.of("admins"), "authentik", 10, java.util.List.of("requesters"), 2,
                     Duration.ofHours(8)), null, null, null, null, null);
     private final OidcCurrentUserProvider provider = new OidcCurrentUserProvider(props, repo);
 

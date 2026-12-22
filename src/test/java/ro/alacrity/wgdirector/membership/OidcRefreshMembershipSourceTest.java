@@ -61,7 +61,7 @@ class OidcRefreshMembershipSourceTest {
                 .authorizationUri("https://idp.test/auth").tokenUri(TOKEN_URI)
                 .userInfoUri(USERINFO_URI).jwkSetUri("https://idp.test/jwks").build();
         WgDirectorProperties props = new WgDirectorProperties(
-                new WgDirectorProperties.Security("groups", "users", "admins", "authentik", 10, "requesters", 2, java.time.Duration.ofHours(8)),
+                new WgDirectorProperties.Security("groups", java.util.List.of("users"), java.util.List.of("admins"), "authentik", 10, java.util.List.of("requesters"), 2, java.time.Duration.ofHours(8)),
                 null, null, null, membership(true), null);
         source = new OidcRefreshMembershipSource(props, new InMemoryClientRegistrationRepository(reg), repo,
                 r -> decoder, builder);
@@ -118,7 +118,7 @@ class OidcRefreshMembershipSourceTest {
     @Test
     void missingRefreshTokenThrowsWhenRevocationDisabled() {
         WgDirectorProperties props = new WgDirectorProperties(
-                new WgDirectorProperties.Security("groups", "users", "admins", "authentik", 10, "requesters", 2, java.time.Duration.ofHours(8)),
+                new WgDirectorProperties.Security("groups", java.util.List.of("users"), java.util.List.of("admins"), "authentik", 10, java.util.List.of("requesters"), 2, java.time.Duration.ofHours(8)),
                 null, null, null, membership(false), null);
         var lenient = new OidcRefreshMembershipSource(props, new InMemoryClientRegistrationRepository(registration), repo,
                 r -> decoder, org.springframework.web.client.RestClient.builder());

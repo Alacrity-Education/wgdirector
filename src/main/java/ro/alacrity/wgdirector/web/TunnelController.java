@@ -69,7 +69,7 @@ public class TunnelController {
     public String list(Model model) {
         CurrentUser user = currentUserProvider.require();
         model.addAttribute("tunnels", tunnels.listOwn(user));
-        model.addAttribute("userGroup", props.security().userGroup());
+        model.addAttribute("userGroups", props.security().userGroups());
         return "tunnels/list";
     }
 
