@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import ro.alacrity.wgdirector.address.AddressPlan;
 import ro.alacrity.wgdirector.address.AddressPolicy;
+import ro.alacrity.wgdirector.address.AddressRejectedException;
 import ro.alacrity.wgdirector.config.WgDirectorProperties;
 import ro.alacrity.wgdirector.domain.AuditService;
 import ro.alacrity.wgdirector.domain.DisabledReason;
@@ -101,6 +102,25 @@ public class DefaultTunnelService implements TunnelService {
         return saved;
     }
 
+    /**
+     * With automatic assignment, a blank request gets the next free block; only admins may name a network.
+     * Without it, the network is required. Must be called with {@link #createLock} held.
+     */
+    private AddressPlan planAddresses(CurrentUser actor, String requested) {
+        String remote = requested == null ? "" : requested.strip();
+        if (addressPolicy.autoAllocates()) {
+            if (remote.isEmpty()) {
+                return addressPolicy.allocate();
+            }
+            if (!actor.admin()) {
+                throw new AddressRejectedException("Addresses are assigned automatically; leave the network empty");
+            }
+        } else if (remote.isEmpty()) {
+            throw new AddressRejectedException("Enter a remote network or a single IP address");
+        }
+        return addressPolicy.validateAndPlan(remote, null, actor.admin());
+    }
+
     /** Must be called with {@link #createLock} held. */
     private Tunnel insertTunnel(CurrentUser actor, CreateTunnelRequest request, String clientPublic) {
         int max = props.security().maxTunnelsPerUser();
@@ -114,7 +134,7 @@ public class DefaultTunnelService implements TunnelService {
                         "Too many tunnels awaiting approval (maximum " + maxPending + "); wait for an administrator to review them");
             }
         }
-        AddressPlan plan = addressPolicy.validateAndPlan(request.remote(), null, actor.admin());
+        AddressPlan plan = planAddresses(actor, request.remote());
 
         for (int attempt = 1; ; attempt++) {
             Tunnel t = build(actor, request, plan, clientPublic);

@@ -102,6 +102,25 @@ class DefaultTunnelServiceTest {
     }
 
     @Test
+    void blankNetworkWithoutAutoAllocationIsRejected() {
+        assertThatThrownBy(() -> service.create(alice, new CreateTunnelRequest("x", " ", null, false, false)))
+                .isInstanceOf(AddressRejectedException.class).hasMessageContaining("Enter a remote network");
+    }
+
+    @Test
+    void autoAllocationAssignsBlankRequestsAndOnlyAdminsMayNameANetwork() {
+        when(policy.autoAllocates()).thenReturn(true);
+        when(policy.allocate()).thenReturn(new AddressPlan("10.12.31.4/30", "10.12.31.5/30", null, "10.12.31.6/30"));
+        var t = service.create(alice, new CreateTunnelRequest("auto", "", null, false, false));
+        assertThat(t.getRemoteCidr()).isEqualTo("10.12.31.4/30");
+        assertThat(t.getClientAddress()).isEqualTo("10.12.31.6/30");
+        assertThatThrownBy(() -> service.create(alice, new CreateTunnelRequest("x", "10.20.30.0/24", null, false, false)))
+                .isInstanceOf(AddressRejectedException.class).hasMessageContaining("assigned automatically");
+        assertThat(service.create(admin, new CreateTunnelRequest("x", "10.20.30.0/24", null, false, false))
+                .getRemoteCidr()).isEqualTo("10.20.30.0/24");
+    }
+
+    @Test
     void addressRejectionPropagates() {
         when(policy.validateAndPlan(any(), any(), anyBoolean())).thenThrow(new AddressRejectedException("nope"));
         assertThatThrownBy(() -> service.create(alice, new CreateTunnelRequest("x", "8.8.8.0/24", null, false, true)))

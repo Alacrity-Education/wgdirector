@@ -43,6 +43,7 @@ public class AddressPolicyService implements AddressPolicy {
     private List<Ipv4Cidr> whitelist = List.of();
     private List<Ipv4Cidr> blacklist = List.of();
     private Ipv4Cidr ptp;
+    private Ipv4Cidr autoPool;   // null = automatic assignment off
 
     public AddressPolicyService(WgDirectorProperties properties, TunnelRepository tunnels, RouterClient router) {
         this.config = properties.addressing();
@@ -72,6 +73,70 @@ public class AddressPolicyService implements AddressPolicy {
         }
         if (config.minUserPrefix() < 0 || config.minUserPrefix() > 32) {
             throw new IllegalStateException("wgdirector.addressing.min-user-prefix must be between 0 and 32");
+        }
+        initAutoPool();
+    }
+
+    private void initAutoPool() {
+        String raw = config.autoAllocatePool() == null ? "" : config.autoAllocatePool().strip();
+        if (raw.isEmpty()) {
+            return;
+        }
+        Ipv4Cidr pool = parseList("wgdirector.addressing.auto-allocate-pool", List.of(raw)).getFirst();
+        int size = config.autoAllocatePrefix();
+        if (size < pool.prefix() || size > 32) {
+            throw new IllegalStateException("wgdirector.addressing.auto-allocate-prefix must be between the pool's prefix (/"
+                    + pool.prefix() + ") and 32");
+        }
+        if (available.stream().noneMatch(a -> a.contains(pool))) {
+            throw new IllegalStateException("wgdirector.addressing.auto-allocate-pool " + pool
+                    + " must lie inside wgdirector.addressing.available");
+        }
+        autoPool = pool;
+    }
+
+    @Override
+    public boolean autoAllocates() {
+        return autoPool != null;
+    }
+
+    @Override
+    public AddressPlan allocate() {
+        if (autoPool == null) {
+            throw new AddressRejectedException("Automatic address assignment is not configured");
+        }
+        List<Ipv4Cidr> taken = new ArrayList<>();
+        for (Tunnel t : tunnels.findAll()) {
+            try {
+                taken.add(Ipv4Cidr.parse(t.getRemoteCidr()));
+            } catch (IllegalArgumentException e) {
+                // corrupt legacy row; validateAndPlan ignores it as well
+            }
+        }
+        int prefix = config.autoAllocatePrefix();
+        long step = 1L << (32 - prefix);
+        for (long a = autoPool.first(); a + step - 1 <= autoPool.last(); a += step) {
+            Ipv4Cidr candidate = Ipv4Cidr.of(a, prefix);
+            if (taken.stream().anyMatch(candidate::overlaps)) {
+                continue;
+            }
+            try {
+                // admin=true: the size is chosen by the app, so the user minimum prefix does not apply
+                return validateAndPlan(candidate.toString(), null, true);
+            } catch (RouterUnverifiableException e) {
+                throw e;   // fail closed, and do not retry the router for every candidate
+            } catch (AddressRejectedException e) {
+                log.debug("Auto-allocation skipped {}: {}", candidate, e.getMessage());
+            }
+        }
+        throw new AddressRejectedException("No free /" + prefix + " left in " + autoPool
+                + "; ask an administrator");
+    }
+
+    /** The router could not be read: no candidate can be verified. */
+    private static final class RouterUnverifiableException extends AddressRejectedException {
+        RouterUnverifiableException(String message) {
+            super(message);
         }
     }
 
@@ -135,7 +200,7 @@ public class AddressPolicyService implements AddressPolicy {
             routes = router.print("/ip/route");
         } catch (RouterException e) {
             log.warn("Address check against the router failed: {}", e.getMessage());
-            throw new AddressRejectedException("Cannot verify the address against the router right now, try again later");
+            throw new RouterUnverifiableException("Cannot verify the address against the router right now, try again later");
         }
         for (Map<String, String> a : addresses) {
             if (isManaged(a.get("comment"))) {

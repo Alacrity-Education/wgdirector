@@ -27,6 +27,8 @@ All settings are `wgdirector.*` (record `WgDirectorProperties`). Environment var
 | `ptp-router-address` | `WGDIRECTOR_ADDRESSING_PTP_ROUTER_ADDRESS` | `10.255.255.1` | Router address for /32 tunnels |
 | `min-user-prefix` | `WGDIRECTOR_ADDRESSING_MIN_USER_PREFIX` | `24` | Largest network a non-admin may request |
 | `check-router` | `WGDIRECTOR_ADDRESSING_CHECK_ROUTER` | `true` | Reject overlap with foreign router addresses/routes |
+| `auto-allocate-pool` | `WGDIRECTOR_ADDRESSING_AUTO_ALLOCATE_POOL` | empty (off) | Assign each new tunnel the next free block of this pool; users no longer choose a network (admins may) |
+| `auto-allocate-prefix` | `WGDIRECTOR_ADDRESSING_AUTO_ALLOCATE_PREFIX` | `30` | Size of the assigned blocks (/30: router `.1`, client `.2`) |
 
 ### `wgdirector.router`
 

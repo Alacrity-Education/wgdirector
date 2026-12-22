@@ -15,9 +15,18 @@
             <p class="help" id="name-help">A label for you. Letters, digits, space, dot, underscore and dash.</p>
             <p class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
         </div>
-        <div class="field">
-            <label for="remote">Remote network or single IP</label>
-            <input id="remote" type="text" th:field="*{remote}" maxlength="43" required autocomplete="off" placeholder="10.20.30.0/24" aria-describedby="remote-help">
+        <div class="field" th:if="${autoPool != null and !(currentUser != null and currentUser.admin())}">
+            <p><strong>Address</strong></p>
+            <p class="help">Assigned automatically: the next free <code th:text="'/' + ${autoPrefix}">/30</code> of
+                <code th:text="${autoPool}">10.12.31.0/24</code>. The router takes the first address, your device the second.</p>
+            <p class="field-error" th:if="${#fields.hasErrors('remote')}" th:errors="*{remote}"></p>
+        </div>
+        <div class="field" th:unless="${autoPool != null and !(currentUser != null and currentUser.admin())}">
+            <label for="remote" th:text="${autoPool != null} ? 'Remote network or single IP (optional)' : 'Remote network or single IP'">Remote network or single IP</label>
+            <input id="remote" type="text" th:field="*{remote}" maxlength="43" th:required="${autoPool == null}" autocomplete="off" placeholder="10.20.30.0/24" aria-describedby="remote-help">
+            <p class="help" th:if="${autoPool != null}">Leave empty to assign the next free
+                <code th:text="'/' + ${autoPrefix}">/30</code> of <code th:text="${autoPool}">10.12.31.0/24</code>
+                automatically. As an administrator you may name a specific network instead.</p>
             <div class="help" id="remote-help">
                 <p>The network behind your client (e.g. <code>10.20.30.0/24</code>) or a single host (<code>10.20.30.5</code>).
                     It must lie inside one of the available address classes:</p>

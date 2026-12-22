@@ -47,6 +47,17 @@ List entries are parsed at startup (`@PostConstruct`); a malformed entry, an ent
 | ptp router address | Request must not contain it |
 | Reserved ranges | Never allowed |
 
+## Automatic assignment
+
+With `auto-allocate-pool` set (for example `10.12.31.0/24`, `auto-allocate-prefix=30`), the create form no longer asks users for a network:
+
+- A blank request gets the lowest block of the pool that passes every check above (classes, other tunnels, router conflicts). With /30 blocks the router takes the first host (`10.12.31.1/30`) and the client the second (`10.12.31.2/30`); a deleted tunnel's block is reused.
+- Non-admins who send a network anyway are rejected (`Addresses are assigned automatically`). Admins may leave it blank or name any network that passes the normal rules.
+- The user minimum prefix does not apply to assigned blocks (the app picks the size).
+- If the router cannot be read, allocation fails closed after one attempt instead of trying every block.
+- Startup fails if the pool has host bits set, lies outside `available`, or the prefix is not between the pool's own prefix and 32.
+- A /24 holds 64 /30 blocks.
+
 ## Minimum prefix for non-admins
 
 With the default `/24`, a user can request a `/24` to a `/32` but not a `/16`. Admins can request any size that passes the other rules (`10.1.0.0/16` as admin plans `10.1.0.1/16`).

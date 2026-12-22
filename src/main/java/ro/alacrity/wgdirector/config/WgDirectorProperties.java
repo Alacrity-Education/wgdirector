@@ -62,7 +62,14 @@ public record WgDirectorProperties(
              * Also reject networks that overlap addresses configured on the router (non-WGDIR
              * /ip/address) or more-specific routes (/ip/route) already present on the router.
              */
-            @DefaultValue("true") boolean checkRouter) {
+            @DefaultValue("true") boolean checkRouter,
+            /**
+             * Optional pool for automatic assignment (e.g. 10.12.31.0/24). When set, each new tunnel gets the next
+             * free block of {@code autoAllocatePrefix} from it; users no longer type a network (admins still may).
+             */
+            @DefaultValue("") String autoAllocatePool,
+            /** Prefix length of automatically assigned blocks; /30 = router .1, client .2. */
+            @DefaultValue("30") int autoAllocatePrefix) {
     }
 
     /** MikroTik RouterOS API connection. */

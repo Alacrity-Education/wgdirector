@@ -13,7 +13,7 @@
 
     <groupId>ro.alacrity</groupId>
     <artifactId>wgdirector</artifactId>
-    <version>0.1.1</version>
+    <version>0.1.2</version>
     <name>WGDirector</name>
     <description>Self-service WireGuard tunnels on a MikroTik router</description>
 

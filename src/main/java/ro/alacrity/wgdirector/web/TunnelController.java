@@ -271,6 +271,9 @@ public class TunnelController {
         model.addAttribute("whitelist", nullSafe(a.whitelist()));
         model.addAttribute("blacklist", nullSafe(a.blacklist()));
         model.addAttribute("minPrefix", a.minUserPrefix());
+        String pool = a.autoAllocatePool() == null ? "" : a.autoAllocatePool().strip();
+        model.addAttribute("autoPool", pool.isEmpty() ? null : pool);
+        model.addAttribute("autoPrefix", a.autoAllocatePrefix());
     }
 
     private static List<String> nullSafe(List<String> l) {

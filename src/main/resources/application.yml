@@ -61,6 +61,9 @@ wgdirector:
     whitelist: []
     blacklist: []
     ptp-router-address: 10.255.255.1
+    # Automatic assignment: each new tunnel gets the next free /<prefix> of this pool (empty = users type a network)
+    auto-allocate-pool: ${WGDIRECTOR_ADDRESSING_AUTO_ALLOCATE_POOL:}
+    auto-allocate-prefix: ${WGDIRECTOR_ADDRESSING_AUTO_ALLOCATE_PREFIX:30}
   router:
     host: ${WGDIRECTOR_ROUTER_HOST:127.0.0.1}
     port: ${WGDIRECTOR_ROUTER_PORT:8729}

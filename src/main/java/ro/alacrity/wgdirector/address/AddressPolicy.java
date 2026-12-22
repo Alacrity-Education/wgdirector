@@ -15,4 +15,19 @@ public interface AddressPolicy {
      * @throws AddressRejectedException with a human readable reason otherwise
      */
     AddressPlan validateAndPlan(String requested, Long excludeTunnelId, boolean admin);
+
+    /** True when {@code wgdirector.addressing.auto-allocate-pool} is configured. */
+    default boolean autoAllocates() {
+        return false;
+    }
+
+    /**
+     * Pick the lowest free block of the configured size in the auto-allocation pool that passes every check of
+     * {@link #validateAndPlan} (classes, existing tunnels, router conflicts).
+     *
+     * @throws AddressRejectedException when not configured, the pool is exhausted, or the router cannot be read
+     */
+    default AddressPlan allocate() {
+        throw new AddressRejectedException("Automatic address assignment is not configured");
+    }
 }

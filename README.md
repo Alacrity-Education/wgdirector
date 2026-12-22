@@ -178,6 +178,8 @@ The checks run in a fixed order, and the first failure wins:
 6. It must not overlap any other tunnel's remote network.
 7. With `addressing.check-router` on (the default), it must not collide with a non-WGDIR `/ip/address` on the router, or with a more specific non-default route that is not via a WGDIR interface. If the router cannot be read, the request fails closed.
 
+If you'd rather not have users pick networks at all, set `addressing.auto-allocate-pool` (say `10.12.31.0/24`): every new tunnel then gets the next free `/30` of it, the router on `.1` and the client on `.2`, after passing the same checks. Only admins can still name a network. Details in [docs/addressing-policy.md](docs/addressing-policy.md#automatic-assignment).
+
 Rules 4 and 6 are the interesting ones. Think of `available` as the playing field (its entries are allow rules themselves), with whitelist and blacklist entries as patches painted on it. The **most specific patch wins**: the longest matching prefix decides, and on an equal prefix the blacklist wins. A whitelist cannot grow the field, so an entry outside `available` changes nothing. And a request that *contains* a more specific blacklisted network is denied even though no single address in it was named.
 
 Here is the layered setup from the tests: `available: [10.0.0.0/8]`, `whitelist: [10.10.5.0/24]`, `blacklist: [10.10.0.0/16]`.
@@ -264,6 +266,8 @@ Setting any index replaces the whole list from `application.yml`. The ones you w
 | `router.host` / `port` / `tls` | `127.0.0.1` / `8729` / `true` | RouterOS API connection |
 | `router.allow-insecure` | `false` | Must be `true` to start with `tls=false` or `tls-verify=false` (dev only) |
 | `addressing.check-router` | `true` | Reject networks that collide with the router's own addresses and routes |
+| `addressing.auto-allocate-pool` | empty | Hand out addresses automatically: each new tunnel gets the next free block of this pool |
+| `addressing.auto-allocate-prefix` | `30` | Size of those blocks |
 | `addressing.ptp-router-address` | `10.255.255.1` | Router side of single-IP tunnels |
 | `security.max-pending-per-user` / `max-session-age` | `2` / `8h` | Pending approvals per requester, absolute session lifetime |
 | `router.endpoint-host` | `vpn.example.org` | The `Endpoint` that clients dial |

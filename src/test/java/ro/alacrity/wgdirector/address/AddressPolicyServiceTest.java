@@ -37,10 +37,15 @@ class AddressPolicyServiceTest {
 
     private AddressPolicyService service(List<String> available, List<String> white, List<String> black,
                                          String ptp, int minPrefix, boolean checkRouter) {
+        return service(available, white, black, ptp, minPrefix, checkRouter, "", 30);
+    }
+
+    private AddressPolicyService service(List<String> available, List<String> white, List<String> black,
+                                         String ptp, int minPrefix, boolean checkRouter, String pool, int poolPrefix) {
         var rt = new WgDirectorProperties.Router("h", 8729, true, true, null, "u", "p", null, null, null, null, null,
                 null, "vpn", 51820, 52819, "wgdir-", 1420, false);
         var props = new WgDirectorProperties(null,
-                new WgDirectorProperties.Addressing(available, white, black, ptp, minPrefix, checkRouter),
+                new WgDirectorProperties.Addressing(available, white, black, ptp, minPrefix, checkRouter, pool, poolPrefix),
                 rt, null, null, null);
         var s = new AddressPolicyService(props, repo, router);
         s.init();
@@ -332,5 +337,80 @@ class AddressPolicyServiceTest {
         router.unreachable = true;
         addr("10.40.0.1/24", null, null);
         assertThat(defaults().validateAndPlan("10.40.0.0/24", null, false)).isNotNull();
+    }
+
+    // ---- automatic assignment ----
+
+    private AddressPolicyService auto(boolean checkRouter, List<String> black) {
+        return service(List.of("10.0.0.0/8"), List.of(), black, "10.255.255.1", 24, checkRouter, "10.12.31.0/24", 30);
+    }
+
+    @Test
+    void autoAllocationOffByDefault() {
+        assertThat(defaults().autoAllocates()).isFalse();
+        assertThatThrownBy(() -> defaults().allocate()).isInstanceOf(AddressRejectedException.class)
+                .hasMessageContaining("not configured");
+    }
+
+    @Test
+    void autoAllocatesLowestFreeSlash30() {
+        var s = auto(false, List.of());
+        assertThat(s.autoAllocates()).isTrue();
+        assertThat(s.allocate()).isEqualTo(new AddressPlan("10.12.31.0/30", "10.12.31.1/30", null, "10.12.31.2/30"));
+        addTunnel(1, "0001", "10.12.31.0/30");
+        addTunnel(2, "0002", "10.12.31.8/30");
+        assertThat(s.allocate().remoteCidr()).isEqualTo("10.12.31.4/30");
+        addTunnel(3, "0003", "10.12.31.4/30");
+        assertThat(s.allocate().remoteCidr()).isEqualTo("10.12.31.12/30");
+    }
+
+    @Test
+    void autoAllocationSkipsTunnelsOverlappingThePool() {
+        addTunnel(1, "0001", "10.12.31.0/29");   // e.g. created by an admin by hand
+        assertThat(auto(false, List.of()).allocate().remoteCidr()).isEqualTo("10.12.31.8/30");
+    }
+
+    @Test
+    void autoAllocationSkipsBlacklistedAndRouterConflicts() {
+        addr("10.12.31.1/30", "manual", "10.12.31.0");   // foreign address on the router
+        var s = auto(true, List.of("10.12.31.4/30"));
+        assertThat(s.allocate().remoteCidr()).isEqualTo("10.12.31.8/30");
+    }
+
+    @Test
+    void autoAllocationExhausted() {
+        for (int i = 0; i < 64; i++) {
+            addTunnel(i + 1, String.format("%04X", i + 1), "10.12.31." + (i * 4) + "/30");
+        }
+        assertThatThrownBy(() -> auto(false, List.of()).allocate()).isInstanceOf(AddressRejectedException.class)
+                .hasMessageContaining("No free /30 left in 10.12.31.0/24");
+    }
+
+    @Test
+    void autoAllocationFailsClosedWithoutRetryingEveryCandidate() {
+        java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
+        FakeRouterClient failing = new FakeRouterClient() {
+            @Override
+            public synchronized List<java.util.Map<String, String>> print(String path) {
+                reads.incrementAndGet();
+                throw new ro.alacrity.wgdirector.router.RouterException("down");
+            }
+        };
+        var props = new WgDirectorProperties(null, new WgDirectorProperties.Addressing(List.of("10.0.0.0/8"), List.of(),
+                List.of(), "10.255.255.1", 24, true, "10.12.31.0/24", 30), null, null, null, null);
+        var s = new AddressPolicyService(props, repo, failing);
+        s.init();
+        assertThatThrownBy(s::allocate).hasMessageContaining("Cannot verify the address against the router");
+        assertThat(reads.get()).isEqualTo(1);
+    }
+
+    @Test
+    void autoPoolMisconfigurationFailsStartup() {
+        assertThatThrownBy(() -> service(List.of("10.13.0.0/16"), List.of(), List.of(), "10.255.255.1", 24, false,
+                "10.12.31.0/24", 30)).isInstanceOf(IllegalStateException.class).hasMessageContaining("inside");
+        assertThatThrownBy(() -> service(List.of("10.0.0.0/8"), List.of(), List.of(), "10.255.255.1", 24, false,
+                "10.12.31.0/24", 16)).isInstanceOf(IllegalStateException.class).hasMessageContaining("auto-allocate-prefix");
+        assertThatThrownBy(() -> service(List.of("10.0.0.0/8"), List.of(), List.of(), "10.255.255.1", 24, false,
+                "10.12.31.1/24", 30)).isInstanceOf(IllegalStateException.class).hasMessageContaining("auto-allocate-pool");
     }
 }
