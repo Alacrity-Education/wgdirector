@@ -22,7 +22,7 @@ Here is what a user can do, and what the app does about it:
 
 - **Create a tunnel** to a remote network (`10.20.30.0/24`) or a single IP (`10.20.30.5`). The address is checked against rules, other tunnels and the router itself, then provisioned.
 - **Enable and disable** it. Disabling removes the router entries and keeps the database record.
-- **Download a client config** as wg-quick, systemd-networkd or a QR code. Owner only, and every download is audited.
+- **Download or copy a client config** as wg-quick or systemd-networkd, or scan it as a QR code in a popup. Owner only, and every download is audited.
 - **Run diagnostics**: the peer's last handshake and a ping from the router.
 - **Wait for approval**, if they belong to the approval group. More on that below.
 
@@ -237,7 +237,7 @@ The hardening came from two independent security reviews. The short version:
 - **Authorization.** Roles live in the database and are refreshed by the membership job. The session is only an upper bound, and `/admin/**` needs both the session role and the live admin flag.
 - **Fail closed.** Unreachable router during an address check, a port allocation or a membership lookup that has gone stale all end in "no".
 - **Quiet errors.** Stack traces are never returned. Router error text goes to the log and to an admin-only `last error` field, never to the user.
-- **Config downloads.** Owner only, audited, `Cache-Control: no-store`. The QR code renders only on explicit request (`?qr=1`).
+- **Config downloads.** Owner only, audited, `Cache-Control: no-store`. The QR code loads only when its popup is opened.
 - **Audit trail.** Creates, enables, disables, approvals, downloads, scrub corrections and revocations are recorded.
 
 > [!WARNING]

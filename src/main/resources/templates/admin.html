@@ -5,7 +5,12 @@
 <header th:replace="~{fragments/layout :: nav}"></header>
 <main id="main" class="container">
     <div th:replace="~{fragments/layout :: flash}"></div>
-    <h1>Administration</h1>
+    <div class="page-head">
+        <div>
+            <span class="eyebrow"><b>Admin</b> / WGDirector</span>
+            <h1>Administration</h1>
+        </div>
+    </div>
 
     <section aria-labelledby="h-pending" th:if="${!#lists.isEmpty(pending)}">
         <h2 id="h-pending">Pending approvals</h2>
@@ -67,8 +72,8 @@
                         <form th:if="${t.enabled}" th:action="@{/tunnels/{id}/disable(id=${t.id})}" method="post" class="inline"><button type="submit" class="btn btn-small">Disable</button></form>
                         <form th:if="${!t.enabled and t.approved}" th:action="@{/tunnels/{id}/enable(id=${t.id})}" method="post" class="inline"><button type="submit" class="btn btn-small">Enable</button></form>
                         <form th:if="${!t.approved}" th:action="@{/admin/tunnels/{id}/approve(id=${t.id})}" method="post" class="inline"><button type="submit" class="btn btn-small btn-primary">Approve</button></form>
-                        <form th:if="${!t.pinned}" th:action="@{/admin/tunnels/{id}/pin(id=${t.id})}" method="post" class="inline"><button type="submit" class="btn btn-small">Pin</button></form>
-                        <form th:if="${t.pinned}" th:action="@{/admin/tunnels/{id}/unpin(id=${t.id})}" method="post" class="inline"><button type="submit" class="btn btn-small">Unpin</button></form>
+                        <form th:if="${!t.pinned}" th:action="@{/admin/tunnels/{id}/pin(id=${t.id})}" method="post" class="inline"><button type="submit" class="btn btn-small" title="Pin: the daily scrub reports router drift for this tunnel but no longer corrects it">Pin</button></form>
+                        <form th:if="${t.pinned}" th:action="@{/admin/tunnels/{id}/unpin(id=${t.id})}" method="post" class="inline"><button type="submit" class="btn btn-small" title="Unpin: let the daily scrub correct router drift again">Unpin</button></form>
                         <a class="btn btn-small" th:href="@{/tunnels/{id}(id=${t.id})}">Open to delete</a>
                     </td>
                 </tr>

@@ -5,10 +5,16 @@
 <header th:replace="~{fragments/layout :: nav}"></header>
 <main id="main" class="container narrow">
     <div th:replace="~{fragments/layout :: flash}"></div>
-    <h1>New tunnel</h1>
+    <div class="page-head">
+        <div>
+            <span class="eyebrow"><a th:href="@{/}">My tunnels</a> / <b>New</b></span>
+            <h1>New tunnel</h1>
+            <p class="lede">One tunnel per device. You can switch it on and off later.</p>
+        </div>
+    </div>
     <p class="alert alert-error" role="alert" th:if="${formError != null}" th:text="${formError}"></p>
     <p class="notice notice-warn" th:if="${currentUser != null and currentUser.requiresApproval()}">This tunnel will need administrator approval before it can be enabled.</p>
-    <form th:action="@{/tunnels}" th:object="${form}" method="post" class="form" novalidate>
+    <form th:action="@{/tunnels}" th:object="${form}" method="post" class="form panel-form" novalidate>
         <div class="field">
             <label for="name">Name</label>
             <input id="name" type="text" th:field="*{name}" maxlength="64" required autocomplete="off" aria-describedby="name-help">
@@ -16,7 +22,7 @@
             <p class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
         </div>
         <div class="field" th:if="${autoPool != null and !(currentUser != null and currentUser.admin())}">
-            <p><strong>Address</strong></p>
+            <span class="label">Address</span>
             <p class="help">Assigned automatically: the next free <code th:text="'/' + ${autoPrefix}">/30</code> of
                 <code th:text="${autoPool}">10.12.31.0/24</code>. The router takes the first address, your device the second.</p>
             <p class="field-error" th:if="${#fields.hasErrors('remote')}" th:errors="*{remote}"></p>
@@ -59,7 +65,7 @@
             <label for="enabled">Enable now (provision on the router immediately)</label>
         </div>
         <div class="actions">
-            <button type="submit" class="btn btn-primary">Create tunnel</button>
+            <button type="submit" class="btn btn-primary"><svg th:replace="~{fragments/icons :: plus}"></svg>Create tunnel</button>
             <a class="btn" th:href="@{/}">Cancel</a>
         </div>
     </form>

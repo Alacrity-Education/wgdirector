@@ -56,7 +56,11 @@ Two files with comments telling where to save them (`/etc/systemd/network/wgdir-
 
 ### QR code
 
-PNG, 400x400, error correction M, margin 2, UTF-8. It encodes exactly the wg-quick text, for the official WireGuard mobile apps. The details page renders it only after the user clicks "Show QR code" (`?qr=1`), and only for the owner (shoulder-surfing and audit noise); each fetch of `qr.png` is audited.
+PNG, 400x400, error correction M, margin 2, UTF-8. It encodes exactly the wg-quick text, for the official WireGuard mobile apps. The details page requests it only after the owner clicks "Show QR code" (shoulder-surfing and audit noise): it opens in a popup, and the image is dropped again when the popup closes. Without JavaScript the link falls back to `?qr=1`, which renders the same popup server-side. Each fetch of `qr.png` is audited.
+
+### Copy to clipboard
+
+Next to each download button sits a clipboard button. It fetches the same file (so it is audited as a download of that format), copies the text, and opens a popup with a green "Configuration copied to clipboard" header and the raw text in a read-only box with its own copy button. Browsers only allow clipboard writes in a secure context (HTTPS or localhost); elsewhere the popup says "Copy the configuration below" and selects the text instead. The text is cleared from the page when the popup closes.
 
 ### Own public key (placeholder)
 

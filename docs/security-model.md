@@ -67,7 +67,7 @@ An owner therefore cannot undo an admin's disable, and cannot bypass a revocatio
 
 ## Client config downloads
 
-wg-quick, networkd (`.netdev`, `.network`) and QR contain the client private key. `TunnelController.downloadable()` allows only the tunnel **owner** who still has `mayCreate`; administrators are refused (the details page shows a note instead). Every successful download is audited as `CONFIG_DOWNLOADED` with the format (`wg-quick`, `networkd.netdev`, `networkd.network`, `qr`). Responses carry `Cache-Control: no-store` and `nosniff`; text files are `attachment` with a fixed `wgdir-<hex>.*` name. The QR image is rendered on the details page only when `?qr=1` is requested. Tunnels created with the user's own public key have no stored client private key (placeholder in the output).
+wg-quick, networkd (`.netdev`, `.network`) and QR contain the client private key. `TunnelController.downloadable()` allows only the tunnel **owner** who still has `mayCreate`; administrators are refused (the details page shows a note instead). Every successful download is audited as `CONFIG_DOWNLOADED` with the format (`wg-quick`, `networkd.netdev`, `networkd.network`, `qr`). Responses carry `Cache-Control: no-store` and `nosniff`; text files are `attachment` with a fixed `wgdir-<hex>.*` name. The QR image is requested only when the owner opens the QR popup (or asks for `?qr=1` without JavaScript); the clipboard button fetches the same audited download URLs. The page script is a static same-origin file (`/js/app.js`), so the CSP keeps `script-src 'self'` with no inline code, and fonts are self-hosted under `/fonts/`. Tunnels created with the user's own public key have no stored client private key (placeholder in the output).
 
 ## Secrets at rest and in logs
 

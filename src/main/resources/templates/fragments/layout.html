@@ -3,25 +3,28 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="light">
     <title th:text="${title} + ' - WGDirector'">WGDirector</title>
+    <link rel="preload" th:href="@{/fonts/inter-latin.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/fonts/archivo-latin.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}" defer></script>
 </head>
 <body>
 <header th:fragment="nav" class="site-header">
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="bar">
-        <a class="brand" th:href="@{/}">WGDirector</a>
+        <a class="brand" th:href="@{/}"><svg th:replace="~{fragments/icons :: mark}"></svg><span>WG<b>Director</b></span></a>
         <nav aria-label="Main" th:if="${currentUser != null}">
             <ul class="nav-list">
-                <li><a th:href="@{/}">My tunnels</a></li>
-                <li th:if="${currentUser.admin()}"><a th:href="@{/admin}">Admin</a></li>
+                <li><a th:href="@{/}"><span>My tunnels</span></a></li>
+                <li th:if="${currentUser.admin()}"><a th:href="@{/admin}"><span>Admin</span></a></li>
             </ul>
         </nav>
         <div class="user" th:if="${currentUser != null}">
             <span class="user-name" th:text="${currentUser.displayName() != null ? currentUser.displayName() : currentUser.username()}">user</span>
             <form th:action="@{/logout}" method="post" class="inline">
-                <button type="submit" class="btn btn-small">Log out</button>
+                <button type="submit" class="btn">Log out</button>
             </form>
         </div>
     </div>

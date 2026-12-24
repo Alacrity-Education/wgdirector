@@ -6,125 +6,173 @@
 <main id="main" class="container">
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="page-head">
-        <h1><span th:text="${tunnel.name}">name</span> <small><code th:text="${tunnel.hexId}">0A1B</code></small></h1>
-        <p><span th:replace="~{fragments/status :: badge(${tunnel})}"></span></p>
+        <div>
+            <span class="eyebrow"><a th:href="@{/}">My tunnels</a> / <b th:text="${tunnel.hexId}">0A1B</b></span>
+            <h1 th:text="${tunnel.name}">name</h1>
+            <div class="badges"><span th:replace="~{fragments/status :: badge(${tunnel})}"></span></div>
+        </div>
     </div>
 
-    <section aria-labelledby="h-details">
-        <h2 id="h-details">Details</h2>
-        <dl class="kv">
-            <dt>Owner</dt><dd><span th:text="${tunnel.ownerUsername}">owner</span>
-                <small th:if="${isAdmin}">(<code th:text="${fmt.shortSubject(tunnel.ownerSubject)}">sub</code>)</small></dd>
-            <dt>Remote network</dt><dd th:text="${tunnel.remoteCidr}">10.0.0.0/24</dd>
-            <dt>Client address</dt><dd th:text="${tunnel.clientAddress}">10.0.0.2/24</dd>
-            <dt>Router address</dt><dd th:text="${tunnel.routerAddress}">10.0.0.1/24</dd>
-            <dt>Router endpoint</dt><dd><code th:text="${endpoint}">vpn.example.org:51820</code></dd>
-            <dt>Router public key</dt><dd><code class="key" th:text="${tunnel.routerPublicKey}">key</code></dd>
-            <dt>Client public key</dt><dd><code class="key" th:text="${tunnel.clientPublicKey}">key</code></dd>
-            <dt>Preshared key</dt><dd th:text="${tunnel.presharedKey != null} ? 'yes' : 'no'">yes</dd>
-            <dt>Interface</dt><dd><code th:text="${tunnel.interfaceName}">wgdir-0A1B</code></dd>
-            <dt>Status</dt>
-            <dd><span th:if="${tunnel.enabled}">Enabled</span>
-                <span th:if="${!tunnel.approved}">Pending approval</span>
-                <span th:if="${tunnel.approved and !tunnel.enabled}" th:text="${'Disabled' + (tunnel.disabledReason != null ? ' (' + #strings.toLowerCase(tunnel.disabledReason.name()) + ')' : '')}">Disabled</span></dd>
-            <dt th:if="${tunnel.approvedBy != null}">Approval</dt>
-            <dd th:if="${tunnel.approvedBy != null}" th:text="'Approved by ' + ${tunnel.approvedBy} + ' at ' + ${fmt.time(tunnel.approvedAt)}">Approved</dd>
-            <dt>Created</dt><dd th:text="${fmt.time(tunnel.createdAt)}">now</dd>
-            <dt>Last provisioned</dt><dd th:text="${fmt.time(tunnel.lastProvisionedAt)}">now</dd>
-            <dt>Last error</dt>
-            <dd th:if="${isAdmin}" th:text="${tunnel.lastError != null} ? ${tunnel.lastError} : 'none'">none</dd>
-            <dd th:unless="${isAdmin}" th:text="${tunnel.lastError != null} ? 'The last router operation failed; an administrator can see the details.' : 'none'">none</dd>
-        </dl>
-    </section>
+    <div class="columns">
+        <div class="col">
+            <section aria-labelledby="h-manage">
+                <div class="section-head"><h2 id="h-manage"><span class="num">01</span>Manage</h2></div>
+                <p class="notice notice-warn" th:if="${!tunnel.approved and !(currentUser != null and currentUser.admin())}">Waiting for an administrator to approve this tunnel.</p>
+                <p class="notice notice-warn" th:if="${adminOnlyEnable and tunnel.disabledReason.name() == 'ADMIN'}">Disabled by an administrator.</p>
+                <p class="notice notice-warn" th:if="${adminOnlyEnable and tunnel.disabledReason.name() == 'PERMISSION_REVOKED'}">Disabled because your access was revoked: contact an administrator.</p>
+                <div class="actions">
+                    <form th:if="${tunnel.enabled}" th:action="@{/tunnels/{id}/disable(id=${tunnel.id})}" method="post" class="inline">
+                        <button type="submit" class="btn"><svg th:replace="~{fragments/icons :: power}"></svg>Disable</button>
+                    </form>
+                    <form th:if="${canEnable}" th:action="@{/tunnels/{id}/enable(id=${tunnel.id})}" method="post" class="inline">
+                        <button type="submit" class="btn btn-primary"><svg th:replace="~{fragments/icons :: power}"></svg>Enable</button>
+                    </form>
+                    <form th:if="${!tunnel.approved and currentUser != null and currentUser.admin()}" th:action="@{/admin/tunnels/{id}/approve(id=${tunnel.id})}" method="post" class="inline">
+                        <button type="submit" class="btn btn-primary"><svg th:replace="~{fragments/icons :: check}"></svg>Approve &amp; enable</button>
+                    </form>
+                    <form th:action="@{/tunnels/{id}/diagnostics(id=${tunnel.id})}" method="post" class="inline">
+                        <button type="submit" class="btn"><svg th:replace="~{fragments/icons :: activity}"></svg>Run diagnostics</button>
+                    </form>
+                </div>
+            </section>
 
-    <section aria-labelledby="h-manage">
-        <h2 id="h-manage">Manage</h2>
-        <p class="notice notice-warn" th:if="${!tunnel.approved and !(currentUser != null and currentUser.admin())}">Waiting for an administrator to approve this tunnel.</p>
-        <p class="notice notice-warn" th:if="${adminOnlyEnable and tunnel.disabledReason.name() == 'ADMIN'}">Disabled by an administrator.</p>
-        <p class="notice notice-warn" th:if="${adminOnlyEnable and tunnel.disabledReason.name() == 'PERMISSION_REVOKED'}">Disabled because your access was revoked &mdash; contact an administrator.</p>
-        <div class="actions">
-            <form th:if="${tunnel.enabled}" th:action="@{/tunnels/{id}/disable(id=${tunnel.id})}" method="post" class="inline">
-                <button type="submit" class="btn">Disable</button>
-            </form>
-            <form th:if="${canEnable}" th:action="@{/tunnels/{id}/enable(id=${tunnel.id})}" method="post" class="inline">
-                <button type="submit" class="btn btn-primary">Enable</button>
-            </form>
-            <form th:if="${!tunnel.approved and currentUser != null and currentUser.admin()}" th:action="@{/admin/tunnels/{id}/approve(id=${tunnel.id})}" method="post" class="inline">
-                <button type="submit" class="btn btn-primary">Approve &amp; enable</button>
-            </form>
-            <form th:action="@{/tunnels/{id}/diagnostics(id=${tunnel.id})}" method="post" class="inline">
-                <button type="submit" class="btn">Run diagnostics</button>
-            </form>
+            <section th:if="${diag != null}" aria-labelledby="h-diag">
+                <div class="section-head">
+                    <h2 id="h-diag">Diagnostics result</h2>
+                    <span class="meta" th:text="${fmt.time(diag.at())}">now</span>
+                </div>
+                <p class="alert alert-error" role="alert" th:if="${diag.error() != null and isAdmin}" th:text="${diag.error()}"></p>
+                <p class="alert alert-error" role="alert" th:if="${diag.error() != null and !isAdmin}">Diagnostics failed. An administrator can see the details.</p>
+                <dl class="kv">
+                    <dt>Peer on router</dt><dd th:text="${diag.peerPresent()} ? 'present' : 'missing'">present</dd>
+                    <dt>Last handshake</dt><dd th:text="${diag.lastHandshake() != null} ? ${diag.lastHandshake()} : 'never'">never</dd>
+                    <dt>Received</dt><dd th:text="${fmt.bytes(diag.rxBytes())}">0</dd>
+                    <dt>Sent</dt><dd th:text="${fmt.bytes(diag.txBytes())}">0</dd>
+                    <dt>Current endpoint</dt><dd th:text="${diag.currentEndpoint() != null} ? ${diag.currentEndpoint()} : 'unknown'">unknown</dd>
+                    <dt>Ping target</dt><dd th:text="${diag.pingTarget() != null} ? ${diag.pingTarget()} : 'n/a'">n/a</dd>
+                    <dt>Ping sent / received</dt><dd th:text="${diag.pingSent()} + ' / ' + ${diag.pingReceived()}">0 / 0</dd>
+                    <dt>Average RTT</dt><dd th:text="${diag.pingAvgRtt() != null} ? ${diag.pingAvgRtt()} : 'n/a'">n/a</dd>
+                </dl>
+            </section>
+
+            <section aria-labelledby="h-details">
+                <div class="section-head"><h2 id="h-details"><span class="num">02</span>Details</h2></div>
+                <dl class="kv">
+                    <dt>Owner</dt><dd><span th:text="${tunnel.ownerUsername}">owner</span>
+                        <small th:if="${isAdmin}">(<code th:text="${fmt.shortSubject(tunnel.ownerSubject)}">sub</code>)</small></dd>
+                    <dt>Remote network</dt><dd><code th:text="${tunnel.remoteCidr}">10.0.0.0/24</code></dd>
+                    <dt>Client address</dt><dd><code th:text="${tunnel.clientAddress}">10.0.0.2/24</code></dd>
+                    <dt>Router address</dt><dd><code th:text="${tunnel.routerAddress}">10.0.0.1/24</code></dd>
+                    <dt>Router endpoint</dt><dd><code th:text="${endpoint}">vpn.example.org:51820</code></dd>
+                    <dt>Router public key</dt><dd><code class="key" th:text="${tunnel.routerPublicKey}">key</code></dd>
+                    <dt>Client public key</dt><dd><code class="key" th:text="${tunnel.clientPublicKey}">key</code></dd>
+                    <dt>Preshared key</dt><dd th:text="${tunnel.presharedKey != null} ? 'yes' : 'no'">yes</dd>
+                    <dt>Interface</dt><dd><code th:text="${tunnel.interfaceName}">wgdir-0A1B</code></dd>
+                    <dt>Status</dt>
+                    <dd><span th:if="${tunnel.enabled}">Enabled</span>
+                        <span th:if="${!tunnel.approved}">Pending approval</span>
+                        <span th:if="${tunnel.approved and !tunnel.enabled}" th:text="${'Disabled' + (tunnel.disabledReason != null ? ' (' + #strings.toLowerCase(tunnel.disabledReason.name()) + ')' : '')}">Disabled</span></dd>
+                    <dt th:if="${tunnel.approvedBy != null}">Approval</dt>
+                    <dd th:if="${tunnel.approvedBy != null}" th:text="'Approved by ' + ${tunnel.approvedBy} + ' at ' + ${fmt.time(tunnel.approvedAt)}">Approved</dd>
+                    <dt>Created</dt><dd th:text="${fmt.time(tunnel.createdAt)}">now</dd>
+                    <dt>Last provisioned</dt><dd th:text="${fmt.time(tunnel.lastProvisionedAt)}">now</dd>
+                    <dt>Last error</dt>
+                    <dd th:if="${isAdmin}" th:text="${tunnel.lastError != null} ? ${tunnel.lastError} : 'none'">none</dd>
+                    <dd th:unless="${isAdmin}" th:text="${tunnel.lastError != null} ? 'The last router operation failed; an administrator can see the details.' : 'none'">none</dd>
+                </dl>
+            </section>
+
+            <section aria-labelledby="h-delete" class="danger">
+                <div class="section-head"><h2 id="h-delete"><span class="num">03</span>Delete tunnel</h2></div>
+                <p>Removes the tunnel from the router and from WGDirector. This cannot be undone.</p>
+                <form th:action="@{/tunnels/{id}/delete(id=${tunnel.id})}" method="post" class="form">
+                    <div class="check">
+                        <input id="confirm" type="checkbox" name="confirm" value="true">
+                        <label for="confirm">I understand</label>
+                    </div>
+                    <button type="submit" class="btn btn-danger"><svg th:replace="~{fragments/icons :: trash}"></svg>Delete tunnel</button>
+                </form>
+            </section>
         </div>
 
-        <div th:if="${diag != null}" class="panel" aria-labelledby="h-diag">
-            <h3 id="h-diag">Diagnostics <small th:text="${fmt.time(diag.at())}">now</small></h3>
-            <p class="alert alert-error" role="alert" th:if="${diag.error() != null and isAdmin}" th:text="${diag.error()}"></p>
-            <p class="alert alert-error" role="alert" th:if="${diag.error() != null and !isAdmin}">Diagnostics failed. An administrator can see the details.</p>
-            <dl class="kv">
-                <dt>Peer on router</dt><dd th:text="${diag.peerPresent()} ? 'present' : 'missing'">present</dd>
-                <dt>Last handshake</dt><dd th:text="${diag.lastHandshake() != null} ? ${diag.lastHandshake()} : 'never'">never</dd>
-                <dt>Received</dt><dd th:text="${fmt.bytes(diag.rxBytes())}">0</dd>
-                <dt>Sent</dt><dd th:text="${fmt.bytes(diag.txBytes())}">0</dd>
-                <dt>Current endpoint</dt><dd th:text="${diag.currentEndpoint() != null} ? ${diag.currentEndpoint()} : 'unknown'">unknown</dd>
-                <dt>Ping target</dt><dd th:text="${diag.pingTarget() != null} ? ${diag.pingTarget()} : 'n/a'">n/a</dd>
-                <dt>Ping sent / received</dt><dd th:text="${diag.pingSent()} + ' / ' + ${diag.pingReceived()}">0 / 0</dd>
-                <dt>Average RTT</dt><dd th:text="${diag.pingAvgRtt() != null} ? ${diag.pingAvgRtt()} : 'n/a'">n/a</dd>
-            </dl>
+        <div class="col">
+            <section aria-labelledby="h-config" th:if="${!canConfig and isAdmin}">
+                <div class="section-head"><h2 id="h-config"><span class="num">04</span>Client configuration</h2></div>
+                <p class="notice">Only the owner can download the client configuration.</p>
+            </section>
+
+            <section aria-labelledby="h-config" th:if="${canConfig}">
+                <div class="section-head"><h2 id="h-config"><span class="num">04</span>Client configuration</h2></div>
+                <p class="notice notice-warn"><strong>Keep these secret.</strong> The configuration contains the tunnel's private key
+                    (and preshared key, if enabled). Anyone with it can connect as you.</p>
+                <p class="notice" th:if="${tunnel.clientPrivateKey == null}">You supplied your own public key, so the configuration contains the
+                    placeholder <code>&lt;your private key&gt;</code> where your private key belongs.</p>
+                <ul class="downloads">
+                    <li th:each="f : ${ {
+                            {'config.conf', '.conf', 'wg-quick'},
+                            {'networkd.netdev', '.netdev', 'systemd-networkd netdev'},
+                            {'networkd.network', '.network', 'systemd-networkd network'} } }">
+                        <div class="dl-name">
+                            <code th:text="${fileBase} + ${f[1]}">wgdir-0a1b.conf</code>
+                            <span class="label" th:text="${f[2]}">wg-quick</span>
+                        </div>
+                        <div class="dl-actions">
+                            <a class="btn btn-icon tip" th:href="@{/tunnels/{id}/{file}(id=${tunnel.id},file=${f[0]})}" th:download="${fileBase} + ${f[1]}"
+                               th:attr="aria-label='Download ' + ${fileBase} + ${f[1]}" data-tip="Download"><svg th:replace="~{fragments/icons :: download}"></svg></a>
+                            <button type="button" class="btn btn-icon tip" data-copy-config th:attr="data-src=@{/tunnels/{id}/{file}(id=${tunnel.id},file=${f[0]})},aria-label='Copy ' + ${fileBase} + ${f[1]} + ' to the clipboard'"
+                                    data-tip="Copy to clipboard"><svg th:replace="~{fragments/icons :: clipboard}"></svg></button>
+                        </div>
+                    </li>
+                </ul>
+                <div class="qr-row">
+                    <a class="btn" th:href="@{/tunnels/{id}(id=${tunnel.id},qr=1)}" data-open-qr><svg th:replace="~{fragments/icons :: qr}"></svg>Show QR code</a>
+                </div>
+
+                <dialog id="qr-dialog" class="qr-dialog" aria-labelledby="qr-title" th:open="${showQr}" th:attr="data-base=@{/tunnels/{id}(id=${tunnel.id})}">
+                    <div class="dialog-head">
+                        <h2 id="qr-title"><svg th:replace="~{fragments/icons :: qr}"></svg>Scan with the WireGuard app</h2>
+                        <a class="btn-close" th:href="@{/tunnels/{id}(id=${tunnel.id})}" data-close aria-label="Close"><svg th:replace="~{fragments/icons :: x}"></svg></a>
+                    </div>
+                    <div class="dialog-body">
+                        <img th:if="${showQr}" th:src="@{/tunnels/{id}/qr.png(id=${tunnel.id})}" width="280" height="280" alt="QR code of the WireGuard configuration, for the mobile app">
+                        <img th:unless="${showQr}" width="280" height="280" alt="QR code of the WireGuard configuration, for the mobile app">
+                        <p class="help">Open the WireGuard app, tap <strong>+</strong>, then <strong>Scan from QR code</strong>. The code holds your private key: close it when you're done.</p>
+                    </div>
+                </dialog>
+
+                <dialog id="copy-dialog" aria-labelledby="copy-title">
+                    <div class="dialog-head">
+                        <h2 id="copy-title"><svg th:replace="~{fragments/icons :: clipboard-check}"></svg><span>Configuration copied to clipboard</span></h2>
+                        <button type="button" class="btn-close" data-close aria-label="Close"><svg th:replace="~{fragments/icons :: x}"></svg></button>
+                    </div>
+                    <div class="dialog-body">
+                        <p class="label" data-copy-file>wgdir.conf</p>
+                        <div class="raw-wrap">
+                            <label for="copy-text" class="sr-only">Configuration text</label>
+                            <textarea id="copy-text" readonly spellcheck="false" autocomplete="off"></textarea>
+                            <button type="button" class="btn btn-icon raw-copy tip" data-copy-again data-tip="Copy" aria-label="Copy the configuration again"><svg th:replace="~{fragments/icons :: copy}"></svg></button>
+                        </div>
+                    </div>
+                </dialog>
+            </section>
+
+            <section aria-labelledby="h-audit">
+                <div class="section-head"><h2 id="h-audit"><span class="num">05</span>Recent events</h2></div>
+                <p class="empty" th:if="${#lists.isEmpty(events)}">No events recorded.</p>
+                <div class="table-wrap" th:unless="${#lists.isEmpty(events)}">
+                    <table class="events">
+                        <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Details</th></tr></thead>
+                        <tbody>
+                        <tr th:each="e : ${events}">
+                            <td th:text="${fmt.time(e.at)}">t</td><td th:text="${e.actor}">a</td>
+                            <td th:text="${e.action}">a</td><td th:text="${e.details}">d</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
-    </section>
-
-    <section aria-labelledby="h-config" th:if="${!canConfig and isAdmin}">
-        <h2 id="h-config">Client configuration</h2>
-        <p class="notice">Only the owner can download the client configuration.</p>
-    </section>
-
-    <section aria-labelledby="h-config" th:if="${canConfig}">
-        <h2 id="h-config">Client configuration</h2>
-        <p class="notice notice-warn"><strong>Keep these files secret.</strong> The configuration contains the tunnel's private key
-            (and preshared key, if enabled). Anyone with it can connect as you.</p>
-        <p class="notice" th:if="${tunnel.clientPrivateKey == null}">You supplied your own public key, so the downloaded files contain the
-            placeholder <code>&lt;your private key&gt;</code> where your private key belongs.</p>
-        <ul class="downloads">
-            <li><a class="btn" th:href="@{/tunnels/{id}/config.conf(id=${tunnel.id})}" th:text="'Download ' + ${fileBase} + '.conf (wg-quick)'">wg-quick</a></li>
-            <li><a class="btn" th:href="@{/tunnels/{id}/networkd.netdev(id=${tunnel.id})}" th:text="'Download ' + ${fileBase} + '.netdev (systemd-networkd)'">netdev</a></li>
-            <li><a class="btn" th:href="@{/tunnels/{id}/networkd.network(id=${tunnel.id})}" th:text="'Download ' + ${fileBase} + '.network (systemd-networkd)'">network</a></li>
-        </ul>
-        <figure class="qr" th:if="${showQr}">
-            <img th:src="@{/tunnels/{id}/qr.png(id=${tunnel.id})}" width="280" height="280" alt="QR code of the WireGuard configuration, for the mobile app">
-            <figcaption>Scan with the WireGuard mobile app. <a th:href="@{/tunnels/{id}(id=${tunnel.id})}">Hide QR code</a></figcaption>
-        </figure>
-        <p th:unless="${showQr}"><a class="btn" th:href="@{/tunnels/{id}(id=${tunnel.id},qr=1)}">Show QR code</a></p>
-    </section>
-
-    <section aria-labelledby="h-delete" class="danger">
-        <h2 id="h-delete">Delete tunnel</h2>
-        <p>Removes the tunnel from the router and from WGDirector. This cannot be undone.</p>
-        <form th:action="@{/tunnels/{id}/delete(id=${tunnel.id})}" method="post" class="form">
-            <div class="check">
-                <input id="confirm" type="checkbox" name="confirm" value="true">
-                <label for="confirm">I understand</label>
-            </div>
-            <button type="submit" class="btn btn-danger">Delete tunnel</button>
-        </form>
-    </section>
-
-    <section aria-labelledby="h-audit">
-        <h2 id="h-audit">Recent events</h2>
-        <p class="empty" th:if="${#lists.isEmpty(events)}">No events recorded.</p>
-        <div class="table-wrap" th:unless="${#lists.isEmpty(events)}">
-            <table>
-                <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Details</th></tr></thead>
-                <tbody>
-                <tr th:each="e : ${events}">
-                    <td th:text="${fmt.time(e.at)}">t</td><td th:text="${e.actor}">a</td>
-                    <td th:text="${e.action}">a</td><td th:text="${e.details}">d</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-    <p><a th:href="@{/}">Back to my tunnels</a></p>
+    </div>
 </main>
 </body>
 </html>

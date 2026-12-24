@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('My tunnels')}"></head>
-<body>
+<body th:with="canUse=${currentUser != null and (currentUser.mayCreate() or currentUser.admin())}">
 <header th:replace="~{fragments/layout :: nav}"></header>
 <main id="main" class="container">
     <div th:replace="~{fragments/layout :: flash}"></div>
     <div class="page-head">
-        <h1>My tunnels</h1>
-        <a class="btn btn-primary" th:href="@{/tunnels/new}" th:if="${currentUser != null and (currentUser.mayCreate() or currentUser.admin())}">New tunnel</a>
+        <div>
+            <span class="eyebrow"><b>01</b> / WireGuard tunnels</span>
+            <h1>My tunnels</h1>
+            <p class="lede">Each tunnel is your own WireGuard link into the network. Open one to switch it on or off, test it, or fetch its configuration.</p>
+        </div>
+        <a class="btn btn-primary" th:href="@{/tunnels/new}" th:if="${canUse}"><svg th:replace="~{fragments/icons :: plus}"></svg>New tunnel</a>
     </div>
 
     <section class="notice notice-warn" th:if="${currentUser != null and !currentUser.mayCreate() and !currentUser.admin()}" aria-labelledby="nogroup">
@@ -19,28 +23,46 @@
 
     <p class="notice notice-warn" th:if="${currentUser != null and currentUser.requiresApproval()}">New tunnels you create need administrator approval before they can be enabled.</p>
 
-    <p class="empty" th:if="${#lists.isEmpty(tunnels)}">You have no tunnels yet.</p>
+    <p class="empty" th:if="${#lists.isEmpty(tunnels) and !canUse}">You have no tunnels yet.</p>
 
-    <div class="table-wrap" th:unless="${#lists.isEmpty(tunnels)}">
-        <table>
-            <caption class="sr-only">Your tunnels</caption>
-            <thead>
-            <tr><th scope="col">Name</th><th scope="col">ID</th><th scope="col">Remote network</th><th scope="col">Status</th><th scope="col">Created</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="t : ${tunnels}">
-                <th scope="row">
-                    <a th:if="${currentUser != null and (currentUser.mayCreate() or currentUser.admin())}" th:href="@{/tunnels/{id}(id=${t.id})}" th:text="${t.name}">name</a>
-                    <span th:unless="${currentUser != null and (currentUser.mayCreate() or currentUser.admin())}" th:text="${t.name}">name</span>
-                </th>
-                <td><code th:text="${t.hexId}">0A1B</code></td>
-                <td th:text="${t.remoteCidr}">10.0.0.0/24</td>
-                <td><span th:replace="~{fragments/status :: badge(${t})}"></span></td>
-                <td th:text="${fmt.time(t.createdAt)}">now</td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
+    <ul class="cards" th:unless="${#lists.isEmpty(tunnels) and !canUse}" aria-label="Your tunnels">
+        <li th:each="t, st : ${tunnels}">
+            <th:block th:with="state=${!t.approved ? 'is-pending' : (t.enabled ? 'is-on' : 'is-off')}">
+            <a th:if="${canUse}" th:href="@{/tunnels/{id}(id=${t.id})}" class="card" th:classappend="${state}">
+                <div th:replace="~{::tile(${t}, ${st.count})}"></div>
+            </a>
+            <div th:unless="${canUse}" class="card" th:classappend="${state}">
+                <div th:replace="~{::tile(${t}, ${st.count})}"></div>
+            </div>
+            </th:block>
+        </li>
+        <li th:if="${canUse}">
+            <a class="card card-new" th:href="@{/tunnels/new}">
+                <svg th:replace="~{fragments/icons :: plus}"></svg>
+                <strong>New tunnel</strong>
+                <span class="label" th:text="${#lists.isEmpty(tunnels)} ? 'You have no tunnels yet' : 'Add another device'">Add another device</span>
+            </a>
+        </li>
+    </ul>
+
+    <th:block th:if="false">
+        <div th:fragment="tile(t, n)" th:remove="tag">
+            <div class="card-meta">
+                <span class="card-num" th:text="${n < 10 ? '0' + n : n}">01</span>
+                <span class="badges"><span th:replace="~{fragments/status :: badge(${t})}"></span></span>
+            </div>
+            <div class="card-body">
+                <div>
+                    <h2><span th:text="${t.name}">laptop</span><span class="hex" th:text="${t.hexId}">0A1B</span></h2>
+                    <div class="card-net" th:text="${t.remoteCidr}">10.0.0.0/24</div>
+                </div>
+                <div class="card-foot">
+                    <div><span class="label">Created</span><span th:text="${fmt.time(t.createdAt)}">now</span></div>
+                    <span class="card-go" th:if="${canUse}"><svg th:replace="~{fragments/icons :: arrow-right}"></svg></span>
+                </div>
+            </div>
+        </div>
+    </th:block>
 </main>
 </body>
 </html>
