@@ -161,11 +161,13 @@
                 <p class="empty" th:if="${#lists.isEmpty(events)}">No events recorded.</p>
                 <div class="table-wrap" th:unless="${#lists.isEmpty(events)}">
                     <table class="events">
-                        <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Action</th><th scope="col">Details</th></tr></thead>
-                        <tbody>
-                        <tr th:each="e : ${events}">
-                            <td th:text="${fmt.time(e.at)}">t</td><td th:text="${e.actor}">a</td>
-                            <td th:text="${e.action}">a</td><td th:text="${e.details}">d</td>
+                        <thead><tr><th scope="col">When</th><th scope="col">Actor</th><th scope="col">Action</th></tr></thead>
+                        <tbody th:each="e : ${events}" th:with="hasDetails=${!#strings.isEmpty(e.details)}" th:classappend="${hasDetails} ? 'has-details'">
+                        <tr>
+                            <td th:text="${fmt.time(e.at)}">t</td><td th:text="${e.actor}">a</td><td th:text="${e.action}">a</td>
+                        </tr>
+                        <tr th:if="${hasDetails}" class="event-details">
+                            <td colspan="3"><span class="sr-only">Details: </span><span th:text="${e.details}">d</span></td>
                         </tr>
                         </tbody>
                     </table>

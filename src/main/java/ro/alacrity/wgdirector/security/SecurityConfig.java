@@ -54,7 +54,7 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/actuator/health/**", "/actuator/health", "/css/**", "/js/**", "/fonts/**", "/img/**",
-                        "/favicon.ico", "/error").permitAll()
+                        "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/error").permitAll()
                 // Session authority AND live (DB-backed) admin flag must both hold.
                 .requestMatchers("/admin/**").access((authentication, ctx) -> new AuthorizationDecision(
                         authentication.get().getAuthorities().stream()

@@ -106,9 +106,15 @@ tbody th { font-weight: 600; }
 .row-actions { white-space: nowrap; }
 .row-actions .inline + .inline, .row-actions .inline + .btn { margin-left: .25rem; }
 .events th, .events td { padding: .55rem .6rem; }
-.events td { font-size: .82rem; overflow-wrap: anywhere; }
-.events td:first-child { color: var(--muted); font-family: var(--mono); font-size: .72rem; min-width: 6.5rem; }
+.events td { font-size: .82rem; white-space: nowrap; vertical-align: baseline; }
+.events td:first-child { color: var(--muted); font-family: var(--mono); font-size: .72rem; width: 1%; }
 .events td:nth-child(3) { font-family: var(--mono); font-size: .72rem; }
+.events tbody.has-details > tr:first-child > td { border-bottom: 0; padding-bottom: .1rem; }
+.events .event-details td { white-space: normal; overflow-wrap: anywhere; padding-top: 0; color: var(--muted); font-family: var(--mono); font-size: .72rem; }
+.events tbody:hover > tr > * { background: color-mix(in srgb, var(--sunken) 45%, transparent); }
+.events tbody tr:last-child > * { border-bottom: 1px solid var(--line); }
+.events tbody.has-details > tr:first-child > td { border-bottom: 0; }
+.events tbody:last-child > tr:last-child > * { border-bottom: 0; }
 
 /* ---- badges, notices ----------------------------------------------------------------- */
 .badge { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .55rem; font-family: var(--mono); font-size: .625rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; border: 1px solid currentColor; }
