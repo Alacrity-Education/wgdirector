@@ -1,10 +1,32 @@
-# WGDirector
+<p align="center">
+  <img src="docs/images/banner.svg" alt="WGDirector: self-service WireGuard tunnels on a MikroTik router" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/Alacrity-Education/wgdirector/commits/main"><img alt="last commit" src="https://img.shields.io/github/last-commit/Alacrity-Education/wgdirector?style=flat-square"></a>
+  <a href="https://github.com/Alacrity-Education/wgdirector/releases/latest"><img alt="last release" src="https://img.shields.io/github/v/release/Alacrity-Education/wgdirector?style=flat-square"></a>
+  <a href="https://github.com/Alacrity-Education/wgdirector/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Alacrity-Education/wgdirector/ci.yml?branch=main&style=flat-square&label=ci"></a>
+  <a href="https://github.com/Alacrity-Education/wgdirector/actions/workflows/release.yml"><img alt="image build" src="https://img.shields.io/github/actions/workflow/status/Alacrity-Education/wgdirector/release.yml?style=flat-square&label=image"></a>
+  <a href="https://github.com/Alacrity-Education/wgdirector/pkgs/container/wgdirector"><img alt="container image on ghcr.io" src="https://img.shields.io/badge/ghcr.io-wgdirector-1659c4?style=flat-square&logo=docker&logoColor=white"></a>
+  <img alt="language" src="https://img.shields.io/github/languages/top/Alacrity-Education/wgdirector?style=flat-square">
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/github/license/Alacrity-Education/wgdirector?style=flat-square"></a>
+  <img alt="status" src="https://img.shields.io/badge/status-working-green?style=flat-square">
+  <img alt="repo size" src="https://img.shields.io/github/repo-size/Alacrity-Education/wgdirector?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> &middot;
+  <a href="deploy/README.md">Deploy</a> &middot;
+  <a href="docs/operations.md">Configuration</a> &middot;
+  <a href="docs/security-model.md">Security model</a> &middot;
+  <a href="#documentation">Docs</a>
+</p>
 
 Somebody on your team needs to reach a machine on a lab network. Today that is a ticket, a wait, and a person typing WireGuard commands into a router at the wrong time of day. What if the requester could just fill in a form?
 
 **WGDirector** is that form. People in your organization sign in through OIDC (we use Authentik), and their group membership decides whether they may create **WireGuard tunnels to their own machines**. The app provisions each tunnel on a **MikroTik router** through the RouterOS API, hands the owner a ready-made client config, and keeps checking afterward that nobody has lost access and nobody has quietly edited the router by hand.
 
-It is a Spring Boot 4.1 app on Java 25, server-side rendered with Thymeleaf: every action is a form POST, a redirect and a full page refresh. There is no JavaScript framework, and the content security policy would not let one in anyway. PostgreSQL stores the state (Flyway migrations), H2 runs the tests.
+It is a Spring Boot 4.1 app on Java 25, server-side rendered with Thymeleaf: every action is a form POST, a redirect and a full page refresh. One small static script adds the copy-to-clipboard and QR popups; there is no JavaScript framework, and the content security policy would not let one in anyway. PostgreSQL stores the state (Flyway migrations), H2 runs the tests.
 
 ## What it does
 
@@ -27,6 +49,19 @@ Here is what a user can do, and what the app does about it:
 - **Wait for approval**, if they belong to the approval group. More on that below.
 
 Admins see and manage everyone's tunnels. Two background jobs keep the whole thing honest: a membership re-check every 30 minutes and a nightly scrub of the router.
+
+## A look around
+
+Users get a handful of big tiles, one per device, coloured by state: green is up, grey is off, amber waits for an admin.
+
+<p align="center"><img src="docs/images/screenshot-tunnels.png" alt="My tunnels: three tunnel tiles (enabled, disabled, pending approval) and a New tunnel tile" width="900"></p>
+
+Opening a tunnel splits the page in two. The left column is for doing things: disable or enable, run diagnostics (last handshake, traffic, a ping from the router) and read the details. The right column is the client side: each config format has a download button and a copy button, the QR code opens in a popup for the phone app, and the recent events sit underneath.
+
+<p align="center"><img src="docs/images/screenshot-tunnel.png" alt="A tunnel page: manage, diagnostics result and details on the left; client configuration downloads, QR code and recent events on the right" width="900"></p>
+
+The look borrows from [ArtCraft](https://getartcraft.com/): warm paper, square corners, hairline rules, Archivo and Inter (self-hosted, SIL OFL) and uppercase mono labels. The screenshots show demo data.
+
 
 > [!NOTE]
 > **Two words you'll need.** A **tunnel** here is one WireGuard interface with one peer and one IP address on the router. The **remote network** is whatever sits on the far end: a single host or a whole subnet.
@@ -53,7 +88,7 @@ cd dev/chr
 python3 -I api_check.py              # optional smoke test
 ```
 
-`dev/chr/README.md` has the rest of the table: API-SSL on 18729, SSH on 12222, WebFig on 18080, an app user `wgdirector` / `wgdirector-dev` (in the permissive `full` group; production should use the restricted group below), and `./stop.sh --reset` for a factory-fresh router.
+`dev/chr/README.md` has the rest of the table: API-SSL on 18729, SSH on 12222, WebFig on 18080, an app user `wgdirector` / `wgdirector-dev` (in the same restricted `wgdirector` group that production should use, see below), and `./stop.sh --reset` for a factory-fresh router.
 
 ### 3. Run the app with environment variables
 
@@ -73,7 +108,7 @@ Session cookies are `Secure`, so for plain-http logins use `http://localhost:808
 
 ### 4. Or skip the identity provider
 
-Startup performs OIDC issuer discovery, so a missing Authentik means a failed boot. For development you can point the registration at explicit endpoints instead of an issuer (an empty `ISSUER_URI` is rejected by Spring). This is the exact command from the project's notes; I have not rerun it for this page.
+Startup performs OIDC issuer discovery, so a missing Authentik means a failed boot. For development you can point the registration at explicit endpoints instead of an issuer (an empty `ISSUER_URI` is rejected by Spring).
 
 ```sh
 docker build -t wgdirector:dev .
