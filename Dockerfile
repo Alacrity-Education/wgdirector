@@ -1,12 +1,11 @@
 # ---- Build stage: compile, split the boot jar into layers, jlink a runtime --
-FROM eclipse-temurin:25-jdk-alpine AS build
+FROM maven:3.9-eclipse-temurin-25-alpine AS build
 WORKDIR /build
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
+COPY pom.xml ./
 # Dependencies in their own layer (works with the classic builder and BuildKit alike).
-RUN ./mvnw -B -q dependency:go-offline
+RUN mvn -B -q dependency:go-offline
 COPY src src
-RUN ./mvnw -B -q -Dmaven.test.skip=true package \
+RUN mvn -B -q -Dmaven.test.skip=true package \
  && cp target/wgdirector-*.jar /build/app.jar
 
 # Layered extraction (dependencies / spring-boot-loader / snapshot-dependencies / application).

@@ -68,7 +68,7 @@ The look borrows from [ArtCraft](https://getartcraft.com/): warm paper, square c
 
 ## Quick start
 
-We will run the app on your machine against a throwaway router. You need Java 25 (the Maven wrapper brings the rest), Docker for PostgreSQL, and, for the router fixture, QEMU with KVM.
+We will run the app on your machine against a throwaway router. You need Java 25, Maven 3.9 or newer, Docker for PostgreSQL, and, for the router fixture, QEMU with KVM.
 
 ### 1. Start the database
 
@@ -98,7 +98,7 @@ set -a; . ./.env; set +a
 export WGDIRECTOR_ROUTER_HOST=127.0.0.1 WGDIRECTOR_ROUTER_PORT=18728 \
        WGDIRECTOR_ROUTER_TLS=false WGDIRECTOR_ROUTER_ALLOW_INSECURE=true \
        WGDIRECTOR_ROUTER_USERNAME=wgdirector WGDIRECTOR_ROUTER_PASSWORD=wgdirector-dev
-./mvnw spring-boot:run
+mvn spring-boot:run
 ```
 
 Session cookies are `Secure`, so for plain-http logins use `http://localhost:8080` (browsers treat localhost as a secure context) or put a TLS proxy in front.
@@ -329,7 +329,7 @@ docker run --rm --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 --env-file .env 
 
 For a locally built stack in containers, `docker compose --profile app up -d --build` starts the database and the app with `read_only`, a tmpfs `/tmp`, `cap_drop: [ALL]` and `no-new-privileges`. It listens on `127.0.0.1:8080`. Put a TLS-terminating reverse proxy in front; `server.forward-headers-strategy=framework` honors `X-Forwarded-*`.
 
-**CI** (`.github/workflows/ci.yml`) runs `./mvnw -B verify` and a Docker build on pushes and pull requests to `main`. **Releases** (`release.yml`) run when a GitHub release is published, or by hand: they build `linux/amd64` and `linux/arm64`, push `ghcr.io/alacrity-education/wgdirector` with tags `{{version}}`, `{{major}}.{{minor}}` and `latest`, and attach a provenance attestation. `scripts/verify-release.sh [version]` creates a test release, watches the workflow and pulls the image anonymously to prove it works.
+**CI** (`.github/workflows/ci.yml`) runs `mvn -B verify` and a Docker build on pushes and pull requests to `main`. **Releases** (`release.yml`) run when a GitHub release is published, or by hand: they build `linux/amd64` and `linux/arm64`, push `ghcr.io/alacrity-education/wgdirector` with tags `{{version}}`, `{{major}}.{{minor}}` and `latest`, and attach a provenance attestation. `scripts/verify-release.sh [version]` creates a test release, watches the workflow and pulls the image anonymously to prove it works.
 
 > [!NOTE]
 > **GHCR visibility.** A package pushed from an organization repository may start out private, and GitHub has no REST API to change package visibility. After the first publish, make it public by hand: organization `alacrity-education`, Packages, `wgdirector`, Package settings, Danger Zone, Change visibility, Public. Then check the package is connected to the repository (Package settings, Connect repository) so it inherits the README and license.
@@ -337,8 +337,8 @@ For a locally built stack in containers, `docker compose --profile app up -d --b
 ## Testing
 
 ```sh
-./mvnw test                          # unit and web tests, H2, no containers
-./mvnw -q -DskipTests package        # build the jar
+mvn test                             # unit and web tests, H2, no containers
+mvn -q -DskipTests package           # build the jar
 ```
 
 The unit tests cover the address policy, the membership sources and job, the scrub, diagnostics, client config rendering, the RouterOS wire codec against a fake server, security configuration and the web controllers. None of them need a router.
@@ -348,7 +348,7 @@ The real thing is `ChrEndToEndIT`: a full Spring context against real PostgreSQL
 ```sh
 WGDIRECTOR_DB_PORT=55432 docker compose up -d db
 dev/chr/start.sh && dev/chr/provision.sh
-WGDIR_CHR_TEST=1 ./mvnw test -Dtest=ChrEndToEndIT
+WGDIR_CHR_TEST=1 mvn test -Dtest=ChrEndToEndIT
 ```
 
 The same switch enables `RouterOsApiClientIT`, which exercises the API client against the CHR directly. Details are in [docs/testing.md](docs/testing.md).

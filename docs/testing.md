@@ -1,6 +1,6 @@
 # Testing
 
-`./mvnw test` (surefire includes `**/*Test.java` and `**/*IT.java`). Unit tests run on H2 (profile settings in `src/test/resources/application-test.yml`: Flyway off, `ddl-auto=create-drop`, fake OIDC endpoints, scrub cron `-`). CI runs `./mvnw -B verify`; the CHR tests skip themselves.
+`mvn test` (surefire includes `**/*Test.java` and `**/*IT.java`). Unit tests run on H2 (profile settings in `src/test/resources/application-test.yml`: Flyway off, `ddl-auto=create-drop`, fake OIDC endpoints, scrub cron `-`). CI runs `mvn -B verify`; the CHR tests skip themselves.
 
 ## Unit test layout
 
@@ -57,7 +57,7 @@ python3 -I api_check.py     # optional API smoke test
 ```sh
 WGDIRECTOR_DB_PORT=55432 docker compose up -d db     # Postgres published on 127.0.0.1:55432
 dev/chr/start.sh && dev/chr/provision.sh
-WGDIR_CHR_TEST=1 ./mvnw test -Dtest=ChrEndToEndIT
+WGDIR_CHR_TEST=1 mvn test -Dtest=ChrEndToEndIT
 dev/chr/stop.sh
 ```
 

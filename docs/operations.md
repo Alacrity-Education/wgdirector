@@ -120,7 +120,7 @@ docker run --rm --read-only --tmpfs /tmp -p 127.0.0.1:8080:8080 --env-file .env 
 
 ## Release process (GHCR)
 
-- `.github/workflows/ci.yml` (push/PR to `main`): Java 25, `./mvnw -B verify` (CHR tests self-skip), then a non-pushing Docker build.
+- `.github/workflows/ci.yml` (push/PR to `main`): Java 25, `mvn -B verify` (CHR tests self-skip), then a non-pushing Docker build.
 - `.github/workflows/release.yml` runs when a GitHub release is **published** (or manually via `workflow_dispatch`): QEMU + Buildx, login to `ghcr.io` with `GITHUB_TOKEN`, builds `linux/amd64,linux/arm64`, pushes `ghcr.io/alacrity-education/wgdirector` with tags `{{version}}`, `{{major}}.{{minor}}` (semver from the release tag, e.g. `v1.2.3`) and `latest` (release events only); manual runs get a `sha` tag. Build provenance is attested and pushed to the registry.
 - Steps: create a release/tag `vX.Y.Z` on `main`, wait for the workflow, then check the image is pullable. `scripts/verify-release.sh [version]` does this end to end (creates the test release `v<version>`, watches the run, tries to set package visibility, pulls anonymously).
 - First publish: a new organisation package may be private and GitHub has no REST API to change visibility reliably. Set it to Public in the organisation's Packages settings and connect the repository so it inherits README and licence.

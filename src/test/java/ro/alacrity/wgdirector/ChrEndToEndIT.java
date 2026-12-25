@@ -44,7 +44,7 @@ import ro.alacrity.wgdirector.tunnel.TunnelService;
  * <pre>
  *   WGDIRECTOR_DB_PORT=55432 docker compose up -d db
  *   dev/chr/start.sh &amp;&amp; dev/chr/provision.sh
- *   WGDIR_CHR_TEST=1 ./mvnw test -Dtest=ChrEndToEndIT
+ *   WGDIR_CHR_TEST=1 mvn test -Dtest=ChrEndToEndIT
  * </pre>
  */
 @EnabledIfEnvironmentVariable(named = "WGDIR_CHR_TEST", matches = "1")

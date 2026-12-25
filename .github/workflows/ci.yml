@@ -25,7 +25,7 @@ jobs:
           cache: maven
       # CHR integration tests self-skip unless WGDIR_CHR_TEST is set.
       - name: Build and test
-        run: ./mvnw -B verify
+        run: mvn -B verify   # Maven is preinstalled on ubuntu-latest
 
   docker:
     runs-on: ubuntu-latest
